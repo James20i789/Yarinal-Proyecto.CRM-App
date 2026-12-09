@@ -140,7 +140,7 @@ height='92' alt='Avatar de James Rios'></a>
 </td>
 <td valign='middle'>
 <strong><code>@author JamesRios</code></strong><br>
-Programador en desarrollo y autor de este proyecto <strong>Yarinal CRM
+Programador en desarrollo | Autor de este proyecto <strong>Yarinal CRM
 App</strong>.<br><br>
 <a href='https://github.com/James20i789'>@James20i789</a> · <a
 href='https://www.instagram.com/jamechouu.rs__/'>Instagram</a> · <a
