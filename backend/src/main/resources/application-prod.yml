@@ -1,0 +1,5 @@
+logging:
+  level:
+    root: WARN
+    pe.yarinal.crm: INFO
+    org.flywaydb: INFO
