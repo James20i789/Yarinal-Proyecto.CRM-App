@@ -1,0 +1,53 @@
+# Entorno y secretos (nunca subir .env ni claves privadas)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Backend (Maven / Java)
+backend/target/
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+hs_err_pid*
+replay_pid*
+
+# Frontend (Node / Angular / Playwright)
+frontend/node_modules/
+node_modules/
+frontend/dist/
+dist/
+frontend/.angular/
+.angular/
+frontend/coverage/
+coverage/
+frontend/playwright-report/
+frontend/test-results/
+npm-debug.log*
+
+# Dumps y respaldos de base de datos
+*.sql.gz
+*.sql.bak
+*.dump
+*.dmp
+
+# IDEs y editores
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+Desktop.ini
