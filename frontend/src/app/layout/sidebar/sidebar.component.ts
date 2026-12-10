@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { ItemMenu, MENU_NAVEGACION } from '../menu.config';
+import { AuthService } from '../../core/auth/auth.service';
+import { ItemMenu, MENU_NAVEGACION, filtrarMenuPorPermisos } from '../menu.config';
 
 @Component({
   selector: 'app-sidebar',
@@ -14,7 +15,7 @@ import { ItemMenu, MENU_NAVEGACION } from '../menu.config';
     >
       <nav aria-label="Navegación principal por módulos">
         <ul class="menu-lista">
-          @for (item of items; track item.ruta) {
+          @for (item of itemsVisibles(); track item.ruta) {
             <li>
               @if (item.habilitadoEnFaseActual) {
                 <a
@@ -157,6 +158,9 @@ import { ItemMenu, MENU_NAVEGACION } from '../menu.config';
   `,
 })
 export class SidebarComponent {
+  private readonly authService = inject(AuthService);
   readonly colapsado = input<boolean>(false);
-  readonly items: readonly ItemMenu[] = MENU_NAVEGACION;
+  readonly itemsVisibles = computed<readonly ItemMenu[]>(() =>
+    filtrarMenuPorPermisos(MENU_NAVEGACION, this.authService.permisos())
+  );
 }

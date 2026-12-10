@@ -3,7 +3,7 @@ export interface ItemMenu {
   readonly ruta: string;
   readonly sigla: string;
   readonly modulo: string;
-  readonly permisoRequerido?: string;
+  readonly permisosRequeridos?: readonly string[];
   readonly habilitadoEnFaseActual: boolean;
 }
 
@@ -20,7 +20,7 @@ export const MENU_NAVEGACION: readonly ItemMenu[] = [
     ruta: '/contactos',
     sigla: 'M2',
     modulo: 'CRM Core',
-    permisoRequerido: 'CRM:LEER',
+    permisosRequeridos: ['CRM:LEER'],
     habilitadoEnFaseActual: false,
   },
   {
@@ -28,7 +28,7 @@ export const MENU_NAVEGACION: readonly ItemMenu[] = [
     ruta: '/leads',
     sigla: 'M1',
     modulo: 'Captación',
-    permisoRequerido: 'LEAD:LEER',
+    permisosRequeridos: ['LEAD:LEER'],
     habilitadoEnFaseActual: false,
   },
   {
@@ -36,7 +36,7 @@ export const MENU_NAVEGACION: readonly ItemMenu[] = [
     ruta: '/pipeline',
     sigla: 'M3',
     modulo: 'Oportunidades',
-    permisoRequerido: 'PIPELINE:LEER',
+    permisosRequeridos: ['PIPELINE:LEER'],
     habilitadoEnFaseActual: false,
   },
   {
@@ -44,7 +44,7 @@ export const MENU_NAVEGACION: readonly ItemMenu[] = [
     ruta: '/inventario',
     sigla: 'M7',
     modulo: 'Inventario',
-    permisoRequerido: 'INVENTARIO:LEER',
+    permisosRequeridos: ['CATALOGO:LEER', 'INVENTARIO:LEER'],
     habilitadoEnFaseActual: false,
   },
   {
@@ -52,7 +52,7 @@ export const MENU_NAVEGACION: readonly ItemMenu[] = [
     ruta: '/ventas',
     sigla: 'M9',
     modulo: 'Operaciones',
-    permisoRequerido: 'VENTA:LEER',
+    permisosRequeridos: ['COMPRA:LEER', 'VENTA:LEER'],
     habilitadoEnFaseActual: false,
   },
   {
@@ -60,7 +60,7 @@ export const MENU_NAVEGACION: readonly ItemMenu[] = [
     ruta: '/facturacion',
     sigla: 'M10',
     modulo: 'Cobranza y SLA',
-    permisoRequerido: 'FACTURACION:LEER',
+    permisosRequeridos: ['FACTURACION:LEER', 'POSTVENTA:LEER'],
     habilitadoEnFaseActual: false,
   },
   {
@@ -68,15 +68,28 @@ export const MENU_NAVEGACION: readonly ItemMenu[] = [
     ruta: '/reportes',
     sigla: 'M12',
     modulo: 'Analítica',
-    permisoRequerido: 'REPORTE:LEER',
+    permisosRequeridos: ['REPORTE:LEER', 'AUTOMATIZACION:LEER'],
     habilitadoEnFaseActual: false,
   },
   {
     etiqueta: 'Administración',
     ruta: '/admin',
     sigla: 'M13',
-    modulo: 'Seguridad',
-    permisoRequerido: 'ADMIN:LEER',
-    habilitadoEnFaseActual: false,
+    modulo: 'Seguridad y RBAC',
+    permisosRequeridos: ['ADMIN:LEER', 'AUDITORIA:LEER'],
+    habilitadoEnFaseActual: true,
   },
 ];
+
+export function filtrarMenuPorPermisos(
+  items: readonly ItemMenu[],
+  permisosUsuario: readonly string[]
+): readonly ItemMenu[] {
+  const conjuntoPermisos = new Set(permisosUsuario);
+  return items.filter((item) => {
+    if (!item.permisosRequeridos || item.permisosRequeridos.length === 0) {
+      return true;
+    }
+    return item.permisosRequeridos.some((permiso) => conjuntoPermisos.has(permiso));
+  });
+}

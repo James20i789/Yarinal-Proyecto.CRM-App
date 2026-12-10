@@ -9,7 +9,7 @@ export interface AppEnvironment {
 export const environment: AppEnvironment = {
   production: true,
   nombreComercial: 'Yarinal CRM App',
-  version: '0.1.0',
+  version: '0.2.0',
   apiBaseUrl: '/api/v1',
   swaggerUrl: '/swagger-ui/index.html',
 };

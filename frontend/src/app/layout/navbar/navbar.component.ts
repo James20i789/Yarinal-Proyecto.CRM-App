@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { environment } from '../../../environments/environment';
+import { AuthService } from '../../core/auth/auth.service';
 import { APP_BRANDING } from '../../core/config/app-branding.config';
 import { BadgeEstadoComponent } from '../../shared/components/badge-estado/badge-estado.component';
 
@@ -31,7 +32,8 @@ import { BadgeEstadoComponent } from '../../shared/components/badge-estado/badge
       </div>
 
       <div class="navbar-acciones">
-        <app-badge-estado texto="Fase 1 · Infraestructura" variante="info" />
+        <app-badge-estado texto="Fase 2 · Seguridad M13" variante="info" />
+
         <a
           class="enlace-swagger"
           [href]="swaggerUrl"
@@ -40,6 +42,18 @@ import { BadgeEstadoComponent } from '../../shared/components/badge-estado/badge
         >
           Swagger OpenAPI
         </a>
+
+        @if (authService.usuarioActual(); as usuario) {
+          <div class="usuario-pill" aria-label="Usuario autenticado">
+            <div class="usuario-datos">
+              <span class="usuario-nombre">{{ usuario.nombreCompleto }}</span>
+              <span class="usuario-rol">{{ usuario.roles[0] ?? 'USUARIO' }}</span>
+            </div>
+            <button type="button" class="btn btn-secundario btn-sm" (click)="cerrarSesion()">
+              Salir
+            </button>
+          </div>
+        }
       </div>
     </header>
   `,
@@ -125,13 +139,12 @@ import { BadgeEstadoComponent } from '../../shared/components/badge-estado/badge
       display: flex;
       align-items: safe center;
       gap: var(--esp-3);
-      flex-wrap: wrap;
     }
 
     .enlace-swagger {
-      font-size: var(--fs-sm);
+      font-size: var(--fs-xs);
       font-weight: 600;
-      padding-block: 0.35rem;
+      padding-block: 0.3rem;
       padding-inline: var(--esp-3);
       border-radius: var(--radio-md);
       border: 1px solid var(--color-borde-fuerte);
@@ -145,22 +158,49 @@ import { BadgeEstadoComponent } from '../../shared/components/badge-estado/badge
       text-decoration: none;
     }
 
-    .sr-only {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: clip;
-      clip-path: inset(50%);
+    .usuario-pill {
+      display: flex;
+      align-items: safe center;
+      gap: var(--esp-3);
+      padding-inline-start: var(--esp-3);
+      border-inline-start: 1px solid var(--color-borde);
+    }
+
+    .usuario-datos {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .usuario-nombre {
+      font-size: var(--fs-xs);
+      font-weight: 700;
+      color: var(--color-texto);
       white-space: nowrap;
-      border: 0;
+    }
+
+    .usuario-rol {
+      font-family: var(--fuente-mono);
+      font-size: 0.68rem;
+      color: var(--color-primario-700);
+    }
+
+    @media (max-width: 768px) {
+      .enlace-swagger,
+      .usuario-datos {
+        display: none;
+      }
     }
   `,
 })
 export class NavbarComponent {
+  readonly authService = inject(AuthService);
   readonly branding = inject(APP_BRANDING);
   readonly swaggerUrl = environment.swaggerUrl;
   readonly sidebarColapsado = input<boolean>(false);
   readonly alternarSidebar = output<void>();
+
+  cerrarSesion(): void {
+    this.authService.logout(true);
+  }
 }

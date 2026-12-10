@@ -113,7 +113,7 @@ type EstadoCargaSalud = 'cargando' | 'conectado' | 'sin_conexion';
               <div class="modulo-cabecera">
                 <span class="modulo-sigla">{{ item.sigla }}</span>
                 <app-badge-estado
-                  [texto]="item.habilitadoEnFaseActual ? 'Activo (Fase 1)' : 'Próxima fase'"
+                  [texto]="item.habilitadoEnFaseActual ? 'Operativo' : 'Próxima fase'"
                   [variante]="item.habilitadoEnFaseActual ? 'exito' : 'neutro'"
                 />
               </div>
@@ -326,6 +326,6 @@ export class DashboardComponent implements OnInit {
     if (datos) {
       return `Estado ${datos.baseDatos.estado} · latencia ${datos.baseDatos.latenciaMs} ms`;
     }
-    return 'Flyway V1 · Hibernate ddl-auto=validate';
+    return 'Flyway V1–V2 · Hibernate ddl-auto=validate';
   }
 }
