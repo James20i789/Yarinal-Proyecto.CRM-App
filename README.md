@@ -1,4 +1,4 @@
-# Yarinal CRM App
+# Yarinal CRM APP
 
 [![CI](https://github.com/James20i789/Yarinal-Proyecto.CRM-App/actions/workflows/ci.yml/badge.svg)](https://github.com/James20i789/Yarinal-Proyecto.CRM-App/actions/workflows/ci.yml)
 ![Java 21](https://img.shields.io/badge/Java-21_LTS-0F766E)
@@ -152,7 +152,7 @@ height='92' alt='Avatar de James Rios'></a>
 </td>
 <td valign='middle'>
 <strong><code>@author JamesRios</code></strong><br>
-Programador en desarrollo | Autor de este proyecto <strong>Yarinal CRM
+Programador en formación | Autor de este proyecto <strong>Yarinal CRM
 App</strong>.<br><br>
 <a href='https://github.com/James20i789'>@James20i789</a> · <a
 href='https://www.instagram.com/jamechouu.rs__/'>Instagram</a> · <a
@@ -162,3 +162,10 @@ href='https://web.facebook.com/james.alfredo.3979489/'>Facebook</a>
 </table>
 
 <sub>© 2026 James Rios</sub>
+
+---
+<div align="center">
+
+⭐ Si este proyecto te resulta útil, no olvides dejar una estrella en el repositorio.
+
+</div>
