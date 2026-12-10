@@ -54,3 +54,76 @@ SELECT e.id, u.id, 1, 1
 FROM equipo e
 JOIN usuario u ON u.username = 'soporte'
 WHERE e.nombre = 'Mesa Postventa SLA';
+
+-- =============================================================================
+-- Semilla M2 CRM Core (etiquetas, propiedades dinamicas, empresas y contactos)
+-- =============================================================================
+
+INSERT INTO etiqueta (nombre, color)
+VALUES
+    ('Corporativo', '#0F766E'),
+    ('Cuenta Clave', '#2563EB'),
+    ('Distribuidor', '#D97706')
+ON DUPLICATE KEY UPDATE
+    color = VALUES(color),
+    fecha_actualizacion = CURRENT_TIMESTAMP(6);
+
+INSERT INTO propiedad_def (entidad_tipo, codigo, etiqueta, tipo_dato, obligatorio, filtrable, opciones_json, activo)
+VALUES
+    ('CONTACTO', 'presupuesto_anual', 'Presupuesto Anual Estimado', 'NUMERO', 0, 1, NULL, 1),
+    ('CONTACTO', 'origen_referencia', 'Canal de Referencia', 'LISTA', 0, 1, JSON_ARRAY('FERIA', 'LINKEDIN', 'SOCIO', 'WEB'), 1),
+    ('EMPRESA',  'credito_aprobado',  'Linea de Credito Aprobada', 'BOOLEANO', 0, 1, NULL, 1)
+ON DUPLICATE KEY UPDATE
+    etiqueta = VALUES(etiqueta),
+    fecha_actualizacion = CURRENT_TIMESTAMP(6);
+
+INSERT INTO empresa (razon_social, nombre_comercial, ruc, rubro, tamano, sitio_web, telefono, email, propietario_id, ciclo_vida, ultima_actividad_en)
+SELECT 'Agroindustrias Andinas S.A.C.', 'AgroAndina', '20550111222', 'Agroindustria', 'GRANDE',
+       'https://agroandina.pe', '+51 1 4401100', 'compras@agroandina.pe', u.id, 'CLIENTE', CURRENT_TIMESTAMP(6)
+FROM usuario u WHERE u.username = 'vendedor'
+ON DUPLICATE KEY UPDATE
+    nombre_comercial = VALUES(nombre_comercial),
+    fecha_actualizacion = CURRENT_TIMESTAMP(6);
+
+INSERT INTO empresa (razon_social, nombre_comercial, ruc, rubro, tamano, matriz_id, propietario_id, ciclo_vida, ultima_actividad_en)
+SELECT 'Agroindustrias Andinas Sucursal Norte S.A.C.', 'AgroAndina Norte', '20550111338', 'Agroindustria', 'MEDIANA',
+       m.id, u.id, 'OPORTUNIDAD', CURRENT_TIMESTAMP(6)
+FROM usuario u
+JOIN empresa m ON m.ruc = '20550111222'
+WHERE u.username = 'vendedor'
+ON DUPLICATE KEY UPDATE
+    nombre_comercial = VALUES(nombre_comercial),
+    fecha_actualizacion = CURRENT_TIMESTAMP(6);
+
+INSERT INTO contacto (
+    nombres, apellidos, tipo_doc, num_doc, cargo, canal_preferido,
+    ciclo_vida, segmento_rfm, propietario_id, ultima_actividad_en,
+    ultima_compra_en, total_compras_cant, total_compras_monto
+)
+SELECT 'Mariana', 'Villanueva Soto', 'DNI', '45891234', 'Jefa de Abastecimiento', 'EMAIL',
+       'CLIENTE', 'VIP', u.id, CURRENT_TIMESTAMP(6),
+       CURRENT_TIMESTAMP(6), 5, 12500.00
+FROM usuario u WHERE u.username = 'vendedor'
+ON DUPLICATE KEY UPDATE
+    cargo = VALUES(cargo),
+    fecha_actualizacion = CURRENT_TIMESTAMP(6);
+
+INSERT IGNORE INTO contacto_email (contacto_id, email, email_norm, principal)
+SELECT c.id, 'mariana.villanueva@agroandina.pe', 'mariana.villanueva@agroandina.pe', 1
+FROM contacto c WHERE c.tipo_doc = 'DNI' AND c.num_doc = '45891234';
+
+INSERT IGNORE INTO contacto_telefono (contacto_id, telefono, telefono_norm, etiqueta, principal)
+SELECT c.id, '+51 987 654 321', '+51987654321', 'Movil', 1
+FROM contacto c WHERE c.tipo_doc = 'DNI' AND c.num_doc = '45891234';
+
+INSERT IGNORE INTO contacto_empresa (contacto_id, empresa_id, rol, principal)
+SELECT c.id, e.id, 'Decisora de Compras', 1
+FROM contacto c
+JOIN empresa e ON e.ruc = '20550111222'
+WHERE c.tipo_doc = 'DNI' AND c.num_doc = '45891234';
+
+INSERT IGNORE INTO contacto_etiqueta (contacto_id, etiqueta_id)
+SELECT c.id, t.id
+FROM contacto c
+JOIN etiqueta t ON t.nombre IN ('Corporativo', 'Cuenta Clave')
+WHERE c.tipo_doc = 'DNI' AND c.num_doc = '45891234';
