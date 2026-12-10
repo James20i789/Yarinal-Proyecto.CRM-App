@@ -20,12 +20,14 @@ import pe.yarinal.crm.config.CorsConfig;
 import pe.yarinal.crm.dto.health.DatabaseHealthDto;
 import pe.yarinal.crm.dto.health.HealthResponse;
 import pe.yarinal.crm.exception.GlobalExceptionHandler;
+import pe.yarinal.crm.security.JwtProperties;
+import pe.yarinal.crm.security.JwtService;
 import pe.yarinal.crm.security.SecurityConfig;
 import pe.yarinal.crm.service.health.HealthService;
 
 @WebMvcTest(controllers = HealthController.class)
-@EnableConfigurationProperties(AppProperties.class)
-@Import({SecurityConfig.class, CorsConfig.class, GlobalExceptionHandler.class})
+@EnableConfigurationProperties({AppProperties.class, JwtProperties.class})
+@Import({SecurityConfig.class, JwtService.class, CorsConfig.class, GlobalExceptionHandler.class})
 class HealthControllerTest {
 
     @Autowired

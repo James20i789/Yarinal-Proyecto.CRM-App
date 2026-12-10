@@ -85,14 +85,31 @@ public class GlobalExceptionHandler {
         return construirProblem(HttpStatus.BAD_REQUEST, "Solicitud invalida", detalle, request);
     }
 
-    @ExceptionHandler(AuthenticationException.class)
-    public ProblemDetail manejarNoAutenticado(AuthenticationException ex, HttpServletRequest request) {
+    @ExceptionHandler({AuthenticationException.class, AutenticacionException.class})
+    public ProblemDetail manejarNoAutenticado(RuntimeException ex, HttpServletRequest request) {
+        String detalle = ex instanceof AutenticacionException
+                ? ex.getMessage()
+                : "Credenciales invalidas o sesion expirada.";
         return construirProblem(
                 HttpStatus.UNAUTHORIZED,
                 "No autenticado",
-                "Credenciales invalidas o sesion expirada.",
+                detalle,
                 request
         );
+    }
+
+    @ExceptionHandler(CuentaBloqueadaException.class)
+    public ProblemDetail manejarCuentaBloqueada(CuentaBloqueadaException ex, HttpServletRequest request) {
+        ProblemDetail problem = construirProblem(
+                HttpStatus.FORBIDDEN,
+                "Cuenta bloqueada temporalmente",
+                ex.getMessage(),
+                request
+        );
+        if (ex.getBloqueadoHasta() != null) {
+            problem.setProperty("bloqueadoHasta", ex.getBloqueadoHasta());
+        }
+        return problem;
     }
 
     @ExceptionHandler(AccessDeniedException.class)
