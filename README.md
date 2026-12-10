@@ -19,7 +19,7 @@ Todo el flujo de negocio opera sobre un único modelo relacional transaccional e
 |---|---|---|---|
 | **Fase 0** | Diseño arquitectónico, ER completo, máquinas de estado, matriz RBAC y ADRs | — | Completada |
 | **Fase 1** | Andamiaje monorepo, Flyway V1, health DB real, Swagger, Angular base, Docker y CI | `v0.1.0` | Completada |
-| **Fase 2** | Seguridad JWT + Refresh, RBAC granular, usuarios, equipos, auditoría y configuración (M13) | `v0.2.0` | Pendiente |
+| **Fase 2** | Seguridad JWT + Refresh, RBAC granular, usuarios, equipos, auditoría y configuración (M13) | `v0.2.0` | Completada |
 | **Fase 3** | CRM Core: contactos, empresas, ficha 360°, propiedades dinámicas, RFM y motor de filtros (M2) | `v0.3.0` | Pendiente |
 | **Fase 4** | Captación de leads: formulario público, importación CSV, scoring y conversión atómica (M1) | `v0.4.0` | Pendiente |
 | **Fase 5** | Pipeline kanban con pronóstico, línea de tiempo completa y gestión de tareas (M3, M4) | `v0.5.0` | Pendiente |
@@ -88,7 +88,19 @@ Servicios disponibles una vez iniciados los contenedores:
 - **Health check (conexión real a MySQL):** `http://localhost:8080/api/v1/health`
 - **Documentación interactiva Swagger UI:** `http://localhost:8080/swagger-ui.html`
 
-> Las credenciales de usuarios de demostración por rol se habilitan en la **Fase 2** bajo el perfil `demo`.
+### Credenciales de demostración (perfil `demo`)
+
+Contraseña común para las cuentas semilla: `YarinalDemo2026!`
+
+| Usuario | Rol asignado | Alcance principal |
+|---|---|---|
+| `admin` | `ADMIN` | Control total de usuarios, roles/permisos, equipos, configuración y auditoría |
+| `gerente` | `GERENTE_VENTAS` | Gestión comercial integral y consulta de administración/auditoría en solo lectura |
+| `vendedor` | `VENDEDOR` | Cartera propia de clientes, leads, pipeline, cotizaciones y pedidos |
+| `almacenero` | `ALMACENERO` | Catálogo, almacenes, existencias, movimientos, recepciones y entregas |
+| `compras` | `COMPRAS` | Catálogo, proveedores y órdenes de compra |
+| `soporte` | `SOPORTE` | Mesa de ayuda postventa, tickets con SLA y consulta de clientes |
+| `lectura` | `SOLO_LECTURA` | Visualización transversal de módulos operativos sin permisos de modificación |
 
 ---
 
