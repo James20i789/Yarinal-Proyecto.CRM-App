@@ -22,10 +22,16 @@ public interface ActividadRepository extends JpaRepository<Actividad, Long> {
     );
 
     @Modifying(flushAutomatically = true)
-    @Query("UPDATE Actividad a SET a.contactoId = :maestroId WHERE a.contactoId = :secundarioId")
+    @Query(
+            value = "UPDATE actividad SET contacto_id = :maestroId WHERE contacto_id = :secundarioId",
+            nativeQuery = true
+    )
     void reasignarContacto(@Param("secundarioId") Long secundarioId, @Param("maestroId") Long maestroId);
 
     @Modifying(flushAutomatically = true)
-    @Query("UPDATE Actividad a SET a.empresaId = :maestraId WHERE a.empresaId = :secundariaId")
+    @Query(
+            value = "UPDATE actividad SET empresa_id = :maestraId WHERE empresa_id = :secundariaId",
+            nativeQuery = true
+    )
     void reasignarEmpresa(@Param("secundariaId") Long secundariaId, @Param("maestraId") Long maestraId);
 }

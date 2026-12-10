@@ -38,6 +38,9 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long>, JpaSpec
     );
 
     @Modifying(flushAutomatically = true)
-    @Query("UPDATE Empresa e SET e.matriz.id = :maestraId WHERE e.matriz.id = :secundariaId AND e.id <> :maestraId")
+    @Query(
+            value = "UPDATE empresa SET matriz_id = :maestraId WHERE matriz_id = :secundariaId AND id <> :maestraId",
+            nativeQuery = true
+    )
     void reasignarSucursales(@Param("secundariaId") Long secundariaId, @Param("maestraId") Long maestraId);
 }

@@ -45,7 +45,7 @@ CREATE TABLE empresa (
     CONSTRAINT fk_empresa_matriz FOREIGN KEY (matriz_id) REFERENCES empresa (id) ON DELETE SET NULL,
     CONSTRAINT fk_empresa_propietario FOREIGN KEY (propietario_id) REFERENCES usuario (id) ON DELETE SET NULL,
     CONSTRAINT fk_empresa_fusionada FOREIGN KEY (fusionada_en_id) REFERENCES empresa (id) ON DELETE SET NULL,
-    CONSTRAINT ck_emp_no_auto_matriz CHECK (matriz_id IS NULL OR matriz_id <> id),
+    -- La ausencia de auto-referencia y ciclos matriz/sucursal se valida en EmpresaService (MySQL 8.4 prohibe CHECK sobre AUTO_INCREMENT/FK con SET NULL)
     CONSTRAINT ck_emp_tamano CHECK (
         tamano IS NULL OR tamano IN ('MICRO', 'PEQUENA', 'MEDIANA', 'GRANDE', 'CORPORATIVA')
     ),
@@ -168,10 +168,7 @@ CREATE TABLE direccion (
     CONSTRAINT pk_direccion PRIMARY KEY (id),
     CONSTRAINT fk_dir_contacto FOREIGN KEY (contacto_id) REFERENCES contacto (id) ON DELETE CASCADE,
     CONSTRAINT fk_dir_empresa FOREIGN KEY (empresa_id) REFERENCES empresa (id) ON DELETE CASCADE,
-    CONSTRAINT ck_dir_titular CHECK (
-        (contacto_id IS NOT NULL AND empresa_id IS NULL)
-        OR (contacto_id IS NULL AND empresa_id IS NOT NULL)
-    ),
+    -- La exclusividad titular contacto XOR empresa se valida en Direccion (@PrePersist/@PreUpdate) (MySQL 8.4 prohibe CHECK sobre FK con accion referencial)
     -- Indice FK carga de direcciones por contacto
     INDEX idx_dir_contacto (contacto_id),
     -- Indice FK carga de direcciones por empresa

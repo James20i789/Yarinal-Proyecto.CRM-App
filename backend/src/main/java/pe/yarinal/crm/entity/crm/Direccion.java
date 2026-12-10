@@ -8,6 +8,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 
 @Entity
@@ -47,6 +49,18 @@ public class Direccion {
 
     @Column(name = "principal", nullable = false)
     private boolean principal = false;
+
+    @PrePersist
+    @PreUpdate
+    void validarTitularUnico() {
+        boolean tieneContacto = contacto != null;
+        boolean tieneEmpresa = empresa != null;
+        if (tieneContacto == tieneEmpresa) {
+            throw new IllegalStateException(
+                    "Una direccion debe pertenecer exclusivamente a un contacto o a una empresa."
+            );
+        }
+    }
 
     public Long getId() {
         return id;
