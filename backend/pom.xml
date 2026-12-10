@@ -13,7 +13,7 @@
 
     <groupId>pe.yarinal</groupId>
     <artifactId>yarinal-crm-backend</artifactId>
-    <version>0.2.0</version>
+    <version>0.3.0</version>
     <name>Yarinal CRM Backend</name>
     <description>Backend CRM + Inventario + Ventas para PyMEs</description>
 

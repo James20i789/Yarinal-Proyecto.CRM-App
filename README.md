@@ -20,7 +20,7 @@ Todo el flujo de negocio opera sobre un único modelo relacional transaccional e
 | **Fase 0** | Diseño arquitectónico, ER completo, máquinas de estado, matriz RBAC y ADRs | — | Completada |
 | **Fase 1** | Andamiaje monorepo, Flyway V1, health DB real, Swagger, Angular base, Docker y CI | `v0.1.0` | Completada |
 | **Fase 2** | Seguridad JWT + Refresh, RBAC granular, usuarios, equipos, auditoría y configuración (M13) | `v0.2.0` | Completada |
-| **Fase 3** | CRM Core: contactos, empresas, ficha 360°, propiedades dinámicas, RFM y motor de filtros (M2) | `v0.3.0` | Pendiente |
+| **Fase 3** | CRM Core: contactos, empresas, ficha 360°, propiedades dinámicas, RFM y motor de filtros (M2) | `v0.3.0` | Completada |
 | **Fase 4** | Captación de leads: formulario público, importación CSV, scoring y conversión atómica (M1) | `v0.4.0` | Pendiente |
 | **Fase 5** | Pipeline kanban con pronóstico, línea de tiempo completa y gestión de tareas (M3, M4) | `v0.5.0` | Pendiente |
 | **Fase 6** | Catálogo, variantes, listas de precios, almacenes, kardex inmutable y conteo físico (M6, M7) | `v0.6.0` | Pendiente |
