@@ -406,6 +406,87 @@ dialog::backdrop {
   background-color: var(--color-fondo);
 }
 
+dialog.modal-ancho {
+  inline-size: min(880px, calc(100vw - 2rem));
+}
+
+/* Drawer lateral reutilizable para Ficha 360 */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-drawer);
+  background-color: rgba(15, 23, 42, 0.42);
+}
+
+.drawer-360 {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: calc(var(--z-drawer) + 1);
+  inline-size: min(650px, 100vw);
+  background-color: var(--color-superficie);
+  border-inline-start: 1px solid var(--color-borde);
+  box-shadow: var(--sombra-md);
+  display: flex;
+  flex-direction: column;
+}
+
+.drawer-cabecera {
+  padding: var(--esp-4) var(--esp-5);
+  border-block-end: 1px solid var(--color-borde);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.ficha-id {
+  font-family: var(--fuente-mono);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--color-primario);
+}
+
+.drawer-titulo {
+  margin: var(--esp-1) 0 0;
+  font-size: var(--fs-xl);
+}
+
+.tabs-ficha {
+  display: flex;
+  overflow-x: auto;
+  gap: var(--esp-1);
+  padding: var(--esp-2) var(--esp-4);
+  background-color: var(--color-superficie-alt);
+  border-block-end: 1px solid var(--color-borde);
+}
+
+.tab-ficha {
+  padding: var(--esp-2) var(--esp-3);
+  border: 0;
+  border-radius: var(--radio-md);
+  background: transparent;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--color-texto-2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tab-ficha.activo {
+  background-color: var(--color-superficie);
+  color: var(--color-primario-700);
+  box-shadow: var(--sombra-sm);
+}
+
+.drawer-cuerpo {
+  padding: var(--esp-4) var(--esp-5);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+
 .sr-only {
   position: absolute;
   inline-size: 1px;
