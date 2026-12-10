@@ -1,8 +1,17 @@
 import { Routes } from '@angular/router';
+import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
 
 export const routes: Routes = [
   {
+    path: 'login',
+    title: 'Iniciar Sesión · Yarinal CRM App',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('./features/auth/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
     path: '',
+    canActivate: [authGuard],
     loadComponent: () =>
       import('./layout/shell/shell.component').then((m) => m.ShellComponent),
     children: [
@@ -18,6 +27,21 @@ export const routes: Routes = [
           import('./features/dashboard/dashboard.component').then(
             (m) => m.DashboardComponent
           ),
+      },
+      {
+        path: 'acceso-denegado',
+        title: 'Acceso Denegado (403) · Yarinal CRM App',
+        loadComponent: () =>
+          import('./features/auth/acceso-denegado/acceso-denegado.component').then(
+            (m) => m.AccesoDenegadoComponent
+          ),
+      },
+      {
+        path: 'admin',
+        canActivate: [roleGuard],
+        data: { permisos: ['ADMIN:LEER', 'AUDITORIA:LEER'] },
+        loadChildren: () =>
+          import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
       },
     ],
   },
