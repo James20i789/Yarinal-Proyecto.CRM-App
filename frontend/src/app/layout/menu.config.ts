@@ -21,7 +21,7 @@ export const MENU_NAVEGACION: readonly ItemMenu[] = [
     sigla: 'M2',
     modulo: 'CRM Core',
     permisosRequeridos: ['CRM:LEER'],
-    habilitadoEnFaseActual: false,
+    habilitadoEnFaseActual: true,
   },
   {
     etiqueta: 'Captación de Leads',

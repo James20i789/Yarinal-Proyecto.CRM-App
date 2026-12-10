@@ -37,6 +37,18 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'contactos',
+        canActivate: [roleGuard],
+        data: { permisos: ['CRM:LEER'] },
+        loadChildren: () =>
+          import('./features/crm/crm.routes').then((m) => m.CRM_ROUTES),
+      },
+      {
+        path: 'empresas',
+        pathMatch: 'full',
+        redirectTo: 'contactos/empresas',
+      },
+      {
         path: 'admin',
         canActivate: [roleGuard],
         data: { permisos: ['ADMIN:LEER', 'AUDITORIA:LEER'] },
