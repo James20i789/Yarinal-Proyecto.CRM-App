@@ -150,3 +150,11 @@ href='https://web.facebook.com/james.alfredo.3979489/'>Facebook</a>
 </table>
 
 <sub>© 2026 James Rios</sub>
+
+---
+
+<div align="center">
+
+⭐ Si este proyecto te resulta útil, no olvides dejar una estrella en el repositorio.
+
+</div>
