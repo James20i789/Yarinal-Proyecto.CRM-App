@@ -22,7 +22,7 @@ Todo el flujo de negocio opera sobre un único modelo relacional transaccional e
 | **Fase 2** | Seguridad JWT + Refresh, RBAC granular, usuarios, equipos, auditoría y configuración (M13) | `v0.2.0` | Completada |
 | **Fase 3** | CRM Core: contactos, empresas, ficha 360°, propiedades dinámicas, RFM y motor de filtros (M2) | `v0.3.0` | Completada |
 | **Fase 4** | Captación de leads: formulario público, importación CSV, scoring y conversión atómica (M1) | `v0.4.0` | Completada |
-| **Fase 5** | Pipeline kanban con pronóstico, línea de tiempo completa y gestión de tareas (M3, M4) | `v0.5.0` | Pendiente |
+| **Fase 5** | Pipeline kanban con pronóstico, línea de tiempo completa y gestión de tareas (M3, M4) | `v0.5.0` | Completada |
 | **Fase 6** | Catálogo, variantes, listas de precios, almacenes, kardex inmutable y conteo físico (M6, M7) | `v0.6.0` | Pendiente |
 | **Fase 7** | Compras y ventas: órdenes de compra, recepciones, cotizaciones, pedidos y entregas (M8, M9) | `v0.7.0` | Pendiente |
 | **Fase 8** | Facturación interna, pagos mixtos/parciales, notas de crédito, cobranza y tickets SLA (M10, M11) | `v0.8.0` | Pendiente |
