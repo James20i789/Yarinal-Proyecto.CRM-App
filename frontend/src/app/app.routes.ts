@@ -10,6 +10,14 @@ export const routes: Routes = [
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
   },
   {
+    path: 'captacion-publica',
+    title: 'Solicitar Información · Yarinal CRM App',
+    loadComponent: () =>
+      import('./features/leads/formulario-publico/formulario-publico-lead.component').then(
+        (m) => m.FormularioPublicoLeadComponent
+      ),
+  },
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () =>
@@ -47,6 +55,13 @@ export const routes: Routes = [
         path: 'empresas',
         pathMatch: 'full',
         redirectTo: 'contactos/empresas',
+      },
+      {
+        path: 'leads',
+        canActivate: [roleGuard],
+        data: { permisos: ['LEAD:LEER'] },
+        loadChildren: () =>
+          import('./features/leads/leads.routes').then((m) => m.LEADS_ROUTES),
       },
       {
         path: 'admin',

@@ -29,7 +29,7 @@ export const MENU_NAVEGACION: readonly ItemMenu[] = [
     sigla: 'M1',
     modulo: 'Captación',
     permisosRequeridos: ['LEAD:LEER'],
-    habilitadoEnFaseActual: false,
+    habilitadoEnFaseActual: true,
   },
   {
     etiqueta: 'Pipeline y Tareas',
