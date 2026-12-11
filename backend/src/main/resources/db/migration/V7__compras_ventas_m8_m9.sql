@@ -1,0 +1,273 @@
+-- =============================================================================
+-- Flyway V7: Modulos M8 (Compras y Recepciones) y M9 (Ventas, Reservas, Entregas)
+-- Motor: MySQL 8.4 LTS (sin CHECK sobre AUTO_INCREMENT ni FKs con acciones)
+-- =============================================================================
+
+-- 1. Proveedores (M8)
+CREATE TABLE proveedor (
+    id                  BIGINT       NOT NULL AUTO_INCREMENT,
+    razon_social        VARCHAR(200) NOT NULL,
+    nombre_comercial    VARCHAR(150) NULL,
+    ruc                 VARCHAR(20)  NOT NULL,
+    email               VARCHAR(150) NULL,
+    telefono            VARCHAR(30)  NULL,
+    direccion           VARCHAR(255) NULL,
+    contacto_nombre     VARCHAR(120) NULL,
+    condicion_pago_dias INT          NOT NULL DEFAULT 30,
+    activo              TINYINT(1)   NOT NULL DEFAULT 1,
+    creado_por          BIGINT       NULL,
+    fecha_creacion      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    actualizado_por     BIGINT       NULL,
+    fecha_actualizacion DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    version             INT          NOT NULL DEFAULT 0,
+    CONSTRAINT pk_proveedor PRIMARY KEY (id),
+    CONSTRAINT uk_proveedor_ruc UNIQUE (ruc),
+    CONSTRAINT ck_prov_pago CHECK (condicion_pago_dias >= 0),
+    INDEX idx_prov_activo (activo, razon_social)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- 2. Ordenes de compra y lineas (M8)
+CREATE TABLE orden_compra (
+    id                  BIGINT         NOT NULL AUTO_INCREMENT,
+    serie               VARCHAR(20)    NOT NULL,
+    numero              INT            NOT NULL,
+    codigo_documento    VARCHAR(40)    NOT NULL,
+    proveedor_id        BIGINT         NOT NULL,
+    almacen_destino_id  BIGINT         NOT NULL,
+    estado              VARCHAR(25)    NOT NULL DEFAULT 'BORRADOR',
+    moneda              CHAR(3)        NOT NULL DEFAULT 'PEN',
+    fecha_emision       DATE           NOT NULL,
+    fecha_esperada      DATE           NULL,
+    subtotal            DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    impuesto_total      DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    total               DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    observaciones       VARCHAR(1000)  NULL,
+    creado_por          BIGINT         NULL,
+    fecha_creacion      DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    actualizado_por     BIGINT         NULL,
+    fecha_actualizacion DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    version             INT            NOT NULL DEFAULT 0,
+    CONSTRAINT pk_orden_compra PRIMARY KEY (id),
+    CONSTRAINT uk_oc_ser_num UNIQUE (serie, numero),
+    CONSTRAINT uk_oc_cod UNIQUE (codigo_documento),
+    CONSTRAINT fk_oc_proveedor FOREIGN KEY (proveedor_id) REFERENCES proveedor (id),
+    CONSTRAINT fk_oc_almacen FOREIGN KEY (almacen_destino_id) REFERENCES almacen (id),
+    CONSTRAINT ck_oc_estado CHECK (estado IN ('BORRADOR', 'CONFIRMADA', 'RECIBIDA_PARCIAL', 'RECIBIDA', 'CANCELADA')),
+    CONSTRAINT ck_oc_totales CHECK (subtotal >= 0.00 AND impuesto_total >= 0.00 AND total >= 0.00),
+    INDEX idx_oc_prov_est (proveedor_id, estado),
+    INDEX idx_oc_alm (almacen_destino_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE orden_compra_linea (
+    id              BIGINT         NOT NULL AUTO_INCREMENT,
+    orden_compra_id BIGINT         NOT NULL,
+    variante_id     BIGINT         NOT NULL,
+    descripcion     VARCHAR(200)   NOT NULL,
+    cantidad        DECIMAL(15, 4) NOT NULL,
+    cant_recibida   DECIMAL(15, 4) NOT NULL DEFAULT 0.0000,
+    costo_unitario  DECIMAL(15, 4) NOT NULL,
+    tasa_impuesto   DECIMAL(5, 2)  NOT NULL DEFAULT 18.00,
+    subtotal        DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    impuesto_monto  DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    total_linea     DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    CONSTRAINT pk_oc_linea PRIMARY KEY (id),
+    CONSTRAINT fk_ocl_oc FOREIGN KEY (orden_compra_id) REFERENCES orden_compra (id) ON DELETE CASCADE,
+    CONSTRAINT fk_ocl_variante FOREIGN KEY (variante_id) REFERENCES producto_variante (id),
+    CONSTRAINT ck_ocl_cant CHECK (cantidad > 0.0000 AND cant_recibida >= 0.0000 AND cant_recibida <= cantidad),
+    CONSTRAINT ck_ocl_costo CHECK (costo_unitario >= 0.0000),
+    INDEX idx_ocl_oc (orden_compra_id),
+    INDEX idx_ocl_variante (variante_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- 3. Recepciones de mercaderia contra OC (M8)
+CREATE TABLE recepcion_compra (
+    id                  BIGINT        NOT NULL AUTO_INCREMENT,
+    serie               VARCHAR(20)   NOT NULL,
+    numero              INT           NOT NULL,
+    codigo_documento    VARCHAR(40)   NOT NULL,
+    orden_compra_id     BIGINT        NOT NULL,
+    ubicacion_id        BIGINT        NOT NULL,
+    observaciones       VARCHAR(500)  NULL,
+    usuario_id          BIGINT        NULL,
+    username            VARCHAR(50)   NULL,
+    fecha_recepcion     DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    CONSTRAINT pk_recepcion_compra PRIMARY KEY (id),
+    CONSTRAINT uk_rec_ser_num UNIQUE (serie, numero),
+    CONSTRAINT uk_rec_cod UNIQUE (codigo_documento),
+    CONSTRAINT fk_rec_oc FOREIGN KEY (orden_compra_id) REFERENCES orden_compra (id),
+    CONSTRAINT fk_rec_ubic FOREIGN KEY (ubicacion_id) REFERENCES ubicacion (id),
+    CONSTRAINT fk_rec_usr FOREIGN KEY (usuario_id) REFERENCES usuario (id) ON DELETE SET NULL,
+    INDEX idx_rec_oc (orden_compra_id),
+    INDEX idx_rec_ubic (ubicacion_id),
+    INDEX idx_rec_usr (usuario_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- 4. Cotizaciones versionadas (M9)
+CREATE TABLE cotizacion (
+    id                    BIGINT         NOT NULL AUTO_INCREMENT,
+    serie                 VARCHAR(20)    NOT NULL,
+    numero                INT            NOT NULL,
+    version_doc           INT            NOT NULL DEFAULT 1,
+    codigo_documento      VARCHAR(50)    NOT NULL,
+    token_publico         VARCHAR(64)    NOT NULL,
+    contacto_id           BIGINT         NULL,
+    empresa_id            BIGINT         NULL,
+    oportunidad_id        BIGINT         NULL,
+    lista_precio_id       BIGINT         NULL,
+    estado                VARCHAR(20)    NOT NULL DEFAULT 'BORRADOR',
+    moneda                CHAR(3)        NOT NULL DEFAULT 'PEN',
+    fecha_vigencia        DATE           NOT NULL,
+    descuento_global_pct  DECIMAL(5, 2)  NOT NULL DEFAULT 0.00,
+    subtotal              DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    descuento_total       DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    impuesto_total        DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    total                 DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    propietario_id        BIGINT         NULL,
+    observaciones         VARCHAR(1000)  NULL,
+    creado_por            BIGINT         NULL,
+    fecha_creacion        DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    actualizado_por       BIGINT         NULL,
+    fecha_actualizacion   DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    version               INT            NOT NULL DEFAULT 0,
+    CONSTRAINT pk_cotizacion PRIMARY KEY (id),
+    CONSTRAINT uk_cot_ser_num_ver UNIQUE (serie, numero, version_doc),
+    CONSTRAINT uk_cot_cod UNIQUE (codigo_documento),
+    CONSTRAINT uk_cot_token UNIQUE (token_publico),
+    CONSTRAINT fk_cot_contacto FOREIGN KEY (contacto_id) REFERENCES contacto (id) ON DELETE SET NULL,
+    CONSTRAINT fk_cot_empresa FOREIGN KEY (empresa_id) REFERENCES empresa (id) ON DELETE SET NULL,
+    CONSTRAINT fk_cot_oportunidad FOREIGN KEY (oportunidad_id) REFERENCES oportunidad (id) ON DELETE SET NULL,
+    CONSTRAINT fk_cot_lp FOREIGN KEY (lista_precio_id) REFERENCES lista_precio (id) ON DELETE SET NULL,
+    CONSTRAINT fk_cot_prop FOREIGN KEY (propietario_id) REFERENCES usuario (id) ON DELETE SET NULL,
+    CONSTRAINT ck_cot_estado CHECK (estado IN ('BORRADOR', 'ENVIADA', 'ACEPTADA', 'RECHAZADA', 'VENCIDA')),
+    CONSTRAINT ck_cot_desc CHECK (descuento_global_pct >= 0.00 AND descuento_global_pct <= 100.00),
+    INDEX idx_cot_est_vig (estado, fecha_vigencia),
+    INDEX idx_cot_contacto (contacto_id),
+    INDEX idx_cot_empresa (empresa_id),
+    INDEX idx_cot_oport (oportunidad_id),
+    INDEX idx_cot_prop (propietario_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE cotizacion_linea (
+    id              BIGINT         NOT NULL AUTO_INCREMENT,
+    cotizacion_id   BIGINT         NOT NULL,
+    variante_id     BIGINT         NOT NULL,
+    descripcion     VARCHAR(200)   NOT NULL,
+    cantidad        DECIMAL(15, 4) NOT NULL,
+    precio_unitario DECIMAL(15, 2) NOT NULL,
+    descuento_pct   DECIMAL(5, 2)  NOT NULL DEFAULT 0.00,
+    tasa_impuesto   DECIMAL(5, 2)  NOT NULL DEFAULT 18.00,
+    subtotal        DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    impuesto_monto  DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    total_linea     DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    CONSTRAINT pk_cot_linea PRIMARY KEY (id),
+    CONSTRAINT fk_cotl_cot FOREIGN KEY (cotizacion_id) REFERENCES cotizacion (id) ON DELETE CASCADE,
+    CONSTRAINT fk_cotl_var FOREIGN KEY (variante_id) REFERENCES producto_variante (id),
+    CONSTRAINT ck_cotl_cant CHECK (cantidad > 0.0000),
+    CONSTRAINT ck_cotl_desc CHECK (descuento_pct >= 0.00 AND descuento_pct <= 100.00),
+    INDEX idx_cotl_cot (cotizacion_id),
+    INDEX idx_cotl_var (variante_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- 5. Pedidos de venta con precio congelado y reserva de stock (M9)
+CREATE TABLE pedido (
+    id                    BIGINT         NOT NULL AUTO_INCREMENT,
+    serie                 VARCHAR(20)    NOT NULL,
+    numero                INT            NOT NULL,
+    codigo_documento      VARCHAR(40)    NOT NULL,
+    cotizacion_id         BIGINT         NULL,
+    contacto_id           BIGINT         NULL,
+    empresa_id            BIGINT         NULL,
+    almacen_id            BIGINT         NOT NULL,
+    estado                VARCHAR(25)    NOT NULL DEFAULT 'BORRADOR',
+    moneda                CHAR(3)        NOT NULL DEFAULT 'PEN',
+    descuento_global_pct  DECIMAL(5, 2)  NOT NULL DEFAULT 0.00,
+    subtotal              DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    descuento_total       DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    impuesto_total        DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    total                 DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    propietario_id        BIGINT         NULL,
+    observaciones         VARCHAR(1000)  NULL,
+    creado_por            BIGINT         NULL,
+    fecha_creacion        DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    actualizado_por       BIGINT         NULL,
+    fecha_actualizacion   DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    version               INT            NOT NULL DEFAULT 0,
+    CONSTRAINT pk_pedido PRIMARY KEY (id),
+    CONSTRAINT uk_ped_ser_num UNIQUE (serie, numero),
+    CONSTRAINT uk_ped_cod UNIQUE (codigo_documento),
+    CONSTRAINT fk_ped_cot FOREIGN KEY (cotizacion_id) REFERENCES cotizacion (id) ON DELETE SET NULL,
+    CONSTRAINT fk_ped_contacto FOREIGN KEY (contacto_id) REFERENCES contacto (id) ON DELETE SET NULL,
+    CONSTRAINT fk_ped_empresa FOREIGN KEY (empresa_id) REFERENCES empresa (id) ON DELETE SET NULL,
+    CONSTRAINT fk_ped_almacen FOREIGN KEY (almacen_id) REFERENCES almacen (id),
+    CONSTRAINT fk_ped_prop FOREIGN KEY (propietario_id) REFERENCES usuario (id) ON DELETE SET NULL,
+    CONSTRAINT ck_ped_estado CHECK (
+        estado IN ('BORRADOR', 'CONFIRMADO', 'EN_PREPARACION', 'ENTREGADO_PARCIAL', 'ENTREGADO', 'FACTURADO', 'CANCELADO')
+    ),
+    INDEX idx_ped_est_fecha (estado, fecha_creacion),
+    INDEX idx_ped_cot (cotizacion_id),
+    INDEX idx_ped_contacto (contacto_id),
+    INDEX idx_ped_empresa (empresa_id),
+    INDEX idx_ped_almacen (almacen_id),
+    INDEX idx_ped_prop (propietario_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE pedido_linea (
+    id              BIGINT         NOT NULL AUTO_INCREMENT,
+    pedido_id       BIGINT         NOT NULL,
+    variante_id     BIGINT         NOT NULL,
+    descripcion     VARCHAR(200)   NOT NULL,
+    cantidad        DECIMAL(15, 4) NOT NULL,
+    cant_entregada  DECIMAL(15, 4) NOT NULL DEFAULT 0.0000,
+    cant_facturada  DECIMAL(15, 4) NOT NULL DEFAULT 0.0000,
+    precio_unitario DECIMAL(15, 2) NOT NULL,
+    descuento_pct   DECIMAL(5, 2)  NOT NULL DEFAULT 0.00,
+    tasa_impuesto   DECIMAL(5, 2)  NOT NULL DEFAULT 18.00,
+    subtotal        DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    impuesto_monto  DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    total_linea     DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    CONSTRAINT pk_ped_linea PRIMARY KEY (id),
+    CONSTRAINT fk_pedl_ped FOREIGN KEY (pedido_id) REFERENCES pedido (id) ON DELETE CASCADE,
+    CONSTRAINT fk_pedl_var FOREIGN KEY (variante_id) REFERENCES producto_variante (id),
+    CONSTRAINT ck_pedl_cant CHECK (cantidad > 0.0000 AND cant_entregada >= 0.0000 AND cant_entregada <= cantidad),
+    INDEX idx_pedl_ped (pedido_id),
+    INDEX idx_pedl_var (variante_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- 6. Reservas de stock por pedido (ligadas a existencia para liberacion/despacho exacto)
+CREATE TABLE reserva_stock (
+    id                BIGINT         NOT NULL AUTO_INCREMENT,
+    pedido_id         BIGINT         NOT NULL,
+    pedido_linea_id   BIGINT         NOT NULL,
+    existencia_id     BIGINT         NOT NULL,
+    cantidad_reservada DECIMAL(15, 4) NOT NULL,
+    cantidad_despachada DECIMAL(15, 4) NOT NULL DEFAULT 0.0000,
+    activa            TINYINT(1)     NOT NULL DEFAULT 1,
+    fecha_creacion    DATETIME(6)    NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    CONSTRAINT pk_reserva_stock PRIMARY KEY (id),
+    CONSTRAINT fk_res_pedido FOREIGN KEY (pedido_id) REFERENCES pedido (id) ON DELETE CASCADE,
+    CONSTRAINT fk_res_linea FOREIGN KEY (pedido_linea_id) REFERENCES pedido_linea (id) ON DELETE CASCADE,
+    CONSTRAINT fk_res_existencia FOREIGN KEY (existencia_id) REFERENCES existencia (id),
+    CONSTRAINT ck_res_cant CHECK (cantidad_reservada > 0.0000 AND cantidad_despachada >= 0.0000 AND cantidad_despachada <= cantidad_reservada),
+    INDEX idx_res_ped_act (pedido_id, activa),
+    INDEX idx_res_exist (existencia_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- 7. Entregas de pedidos (M9)
+CREATE TABLE entrega_venta (
+    id               BIGINT        NOT NULL AUTO_INCREMENT,
+    serie            VARCHAR(20)   NOT NULL,
+    numero           INT           NOT NULL,
+    codigo_documento VARCHAR(40)   NOT NULL,
+    pedido_id        BIGINT        NOT NULL,
+    observaciones    VARCHAR(500)  NULL,
+    usuario_id       BIGINT        NULL,
+    username         VARCHAR(50)   NULL,
+    fecha_entrega    DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    CONSTRAINT pk_entrega_venta PRIMARY KEY (id),
+    CONSTRAINT uk_ent_ser_num UNIQUE (serie, numero),
+    CONSTRAINT uk_ent_cod UNIQUE (codigo_documento),
+    CONSTRAINT fk_ent_pedido FOREIGN KEY (pedido_id) REFERENCES pedido (id),
+    CONSTRAINT fk_ent_usr FOREIGN KEY (usuario_id) REFERENCES usuario (id) ON DELETE SET NULL,
+    INDEX idx_ent_pedido (pedido_id),
+    INDEX idx_ent_usr (usuario_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

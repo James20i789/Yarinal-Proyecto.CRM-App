@@ -336,3 +336,15 @@ WHERE v.sku = 'POS-LEC-2D-USB'
   AND NOT EXISTS (
       SELECT 1 FROM regla_reabastecimiento r WHERE r.variante_id = v.id AND r.almacen_id = a.id
   );
+
+-- =============================================================================
+-- Semilla M8 Proveedores (idempotente)
+-- =============================================================================
+
+INSERT INTO proveedor (razon_social, nombre_comercial, ruc, email, telefono, direccion, contacto_nombre, condicion_pago_dias, activo)
+VALUES
+    ('Importadora Tecnologica del Pacifico S.A.C.', 'TecnoPacifico', '20512233445', 'ventas@tecnopacifico.pe', '+51 1 4208899', 'Av. Argentina 2100, Callao', 'Ricardo Morales', 30, 1),
+    ('Distribuciones Industriales Andes E.I.R.L.', 'Andes Tech', '20608899001', 'pedidos@andestech.pe', '+51 1 5102233', 'Jr. Paruro 840, Cercado de Lima', 'Patricia Gomez', 15, 1)
+ON DUPLICATE KEY UPDATE
+    nombre_comercial = VALUES(nombre_comercial),
+    fecha_actualizacion = CURRENT_TIMESTAMP(6);
