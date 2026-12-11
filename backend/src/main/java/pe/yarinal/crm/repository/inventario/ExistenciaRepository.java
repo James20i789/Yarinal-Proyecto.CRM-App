@@ -31,6 +31,20 @@ public interface ExistenciaRepository extends JpaRepository<Existencia, Long> {
     @Query("SELECT e FROM Existencia e WHERE e.id IN :ids ORDER BY e.id ASC")
     List<Existencia> bloquearPorIdsOrdenado(@Param("ids") List<Long> ids);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT e FROM Existencia e
+            JOIN FETCH e.ubicacion u
+            WHERE e.variante.id = :varianteId
+              AND u.almacen.id = :almacenId
+              AND e.cantFisica > e.cantReservada
+            ORDER BY e.id ASC
+            """)
+    List<Existencia> bloquearDisponiblesEnAlmacenOrdenado(
+            @Param("varianteId") Long varianteId,
+            @Param("almacenId") Long almacenId
+    );
+
     @Query("SELECT COALESCE(SUM(e.cantFisica), 0) FROM Existencia e WHERE e.variante.id = :varianteId")
     BigDecimal sumarFisicoGlobalPorVariante(@Param("varianteId") Long varianteId);
 
