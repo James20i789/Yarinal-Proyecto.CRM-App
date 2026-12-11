@@ -17,6 +17,12 @@ public final class Permisos {
     public static final String CRM_ELIMINAR = "hasAuthority('CRM:ELIMINAR')";
     public static final String CRM_EXPORTAR = "hasAuthority('CRM:EXPORTAR')";
 
+    public static final String LEAD_LEER = "hasAuthority('LEAD:LEER')";
+    public static final String LEAD_CREAR = "hasAuthority('LEAD:CREAR')";
+    public static final String LEAD_EDITAR = "hasAuthority('LEAD:EDITAR')";
+    public static final String LEAD_ELIMINAR = "hasAuthority('LEAD:ELIMINAR')";
+    public static final String LEAD_EXPORTAR = "hasAuthority('LEAD:EXPORTAR')";
+
     private Permisos() {
     }
 }

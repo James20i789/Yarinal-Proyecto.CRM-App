@@ -180,6 +180,18 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(LimiteTasaExcedidoException.class)
+    public ProblemDetail manejarLimiteTasa(LimiteTasaExcedidoException ex, HttpServletRequest request) {
+        ProblemDetail problem = construirProblem(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "Limite de tasa excedido",
+                ex.getMessage(),
+                request
+        );
+        problem.setProperty("reintentarEnSegundos", ex.getReintentarEnSegundos());
+        return problem;
+    }
+
     @ExceptionHandler(Exception.class)
     public ProblemDetail manejarErrorInesperado(Exception ex, HttpServletRequest request) {
         log.error("Error interno no controlado en {} {}", request.getMethod(), request.getRequestURI(), ex);
