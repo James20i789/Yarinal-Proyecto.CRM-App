@@ -243,3 +243,96 @@ WHERE o.nombre = 'Expansion Sucursal Norte - Almacenes y Facturacion'
   AND NOT EXISTS (
       SELECT 1 FROM tarea t WHERE t.titulo = 'Enviar cronograma de implementacion Sucursal Norte'
   );
+
+-- =============================================================================
+-- Semilla M6 Catalogo de Productos + M7 Inventario (idempotente)
+-- =============================================================================
+
+INSERT INTO categoria (nombre, padre_id, ruta, activo)
+SELECT 'Tecnologia Empresarial', NULL, '/Tecnologia Empresarial', 1
+WHERE NOT EXISTS (SELECT 1 FROM categoria c WHERE c.nombre = 'Tecnologia Empresarial');
+
+INSERT INTO categoria (nombre, padre_id, ruta, activo)
+SELECT 'Hardware POS', p.id, '/Tecnologia Empresarial/Hardware POS', 1
+FROM categoria p
+WHERE p.nombre = 'Tecnologia Empresarial'
+  AND NOT EXISTS (SELECT 1 FROM categoria c WHERE c.nombre = 'Hardware POS');
+
+INSERT INTO categoria (nombre, padre_id, ruta, activo)
+SELECT 'Servicios Profesionales', NULL, '/Servicios Profesionales', 1
+WHERE NOT EXISTS (SELECT 1 FROM categoria c WHERE c.nombre = 'Servicios Profesionales');
+
+INSERT INTO producto (nombre, descripcion, categoria_id, unidad_medida, tipo, es_kit, impuesto_id, precio_venta, ctrl_lote, ctrl_serie, activo)
+SELECT 'Lector Codigo de Barras 2D Industrial', 'Lector optico USB/Bluetooth para almacenes', c.id, 'UND', 'ALMACENABLE', 0, i.id, 320.00, 1, 0, 1
+FROM categoria c
+JOIN impuesto i ON i.codigo = 'IGV18'
+WHERE c.nombre = 'Hardware POS'
+  AND NOT EXISTS (SELECT 1 FROM producto p WHERE p.nombre = 'Lector Codigo de Barras 2D Industrial');
+
+INSERT INTO producto (nombre, descripcion, categoria_id, unidad_medida, tipo, es_kit, impuesto_id, precio_venta, ctrl_lote, ctrl_serie, activo)
+SELECT 'Impresora Termica Etiquetas 80mm', 'Impresora termica directa para guias y etiquetas SKU', c.id, 'UND', 'ALMACENABLE', 0, i.id, 480.00, 0, 0, 1
+FROM categoria c
+JOIN impuesto i ON i.codigo = 'IGV18'
+WHERE c.nombre = 'Hardware POS'
+  AND NOT EXISTS (SELECT 1 FROM producto p WHERE p.nombre = 'Impresora Termica Etiquetas 80mm');
+
+INSERT INTO producto (nombre, descripcion, categoria_id, unidad_medida, tipo, es_kit, impuesto_id, precio_venta, ctrl_lote, ctrl_serie, activo)
+SELECT 'Implementacion y Capacitacion CRM', 'Servicio profesional de puesta en marcha', c.id, 'SRV', 'SERVICIO', 0, i.id, 1500.00, 0, 0, 1
+FROM categoria c
+JOIN impuesto i ON i.codigo = 'IGV18'
+WHERE c.nombre = 'Servicios Profesionales'
+  AND NOT EXISTS (SELECT 1 FROM producto p WHERE p.nombre = 'Implementacion y Capacitacion CRM');
+
+INSERT INTO producto_variante (producto_id, sku, codigo_barras, nombre_variante, atributos_json, precio_venta, costo_promedio, por_defecto, activo)
+SELECT p.id, 'POS-LEC-2D-USB', '7750001000011', 'Lector 2D · Negro USB', JSON_OBJECT('color', 'Negro', 'conexion', 'USB'), 320.00, 185.0000, 1, 1
+FROM producto p
+WHERE p.nombre = 'Lector Codigo de Barras 2D Industrial'
+  AND NOT EXISTS (SELECT 1 FROM producto_variante v WHERE v.sku = 'POS-LEC-2D-USB');
+
+INSERT INTO producto_variante (producto_id, sku, codigo_barras, nombre_variante, atributos_json, precio_venta, costo_promedio, por_defecto, activo)
+SELECT p.id, 'POS-IMP-80MM', '7750001000028', 'Impresora Termica 80mm · USB+LAN', JSON_OBJECT('ancho', '80mm', 'interfaz', 'USB+LAN'), 480.00, 290.0000, 1, 1
+FROM producto p
+WHERE p.nombre = 'Impresora Termica Etiquetas 80mm'
+  AND NOT EXISTS (SELECT 1 FROM producto_variante v WHERE v.sku = 'POS-IMP-80MM');
+
+INSERT INTO producto_variante (producto_id, sku, nombre_variante, precio_venta, costo_promedio, por_defecto, activo)
+SELECT p.id, 'SRV-IMPL-CRM', 'Servicio Implementacion Estandar', 1500.00, 0.0000, 1, 1
+FROM producto p
+WHERE p.nombre = 'Implementacion y Capacitacion CRM'
+  AND NOT EXISTS (SELECT 1 FROM producto_variante v WHERE v.sku = 'SRV-IMPL-CRM');
+
+INSERT INTO lista_precio_item (lista_precio_id, variante_id, cantidad_minima, precio_fijo, descuento_porcentaje)
+SELECT lp.id, v.id, 10.0000, NULL, 12.00
+FROM lista_precio lp
+JOIN producto_variante v ON v.sku = 'POS-LEC-2D-USB'
+WHERE lp.codigo = 'LP-MAYORISTA'
+  AND NOT EXISTS (
+      SELECT 1 FROM lista_precio_item lpi WHERE lpi.lista_precio_id = lp.id AND lpi.variante_id = v.id AND lpi.cantidad_minima = 10.0000
+  );
+
+INSERT INTO existencia (variante_id, ubicacion_id, lote_id, lote_key, cant_fisica, cant_reservada)
+SELECT v.id, u.id, NULL, 0, 25.0000, 0.0000
+FROM producto_variante v
+JOIN ubicacion u ON u.codigo = 'A1-STOCK'
+WHERE v.sku = 'POS-LEC-2D-USB'
+  AND NOT EXISTS (
+      SELECT 1 FROM existencia ex WHERE ex.variante_id = v.id AND ex.ubicacion_id = u.id AND ex.lote_key = 0
+  );
+
+INSERT INTO movimiento_stock (tipo, variante_id, ubic_origen_id, ubic_destino_id, cantidad, costo_unitario, saldo_resultante, motivo, doc_origen_tipo, username)
+SELECT 'ENTRADA', v.id, NULL, u.id, 25.0000, 185.0000, 25.0000, 'Stock inicial de demostracion', 'SEED_DEMO', 'admin'
+FROM producto_variante v
+JOIN ubicacion u ON u.codigo = 'A1-STOCK'
+WHERE v.sku = 'POS-LEC-2D-USB'
+  AND NOT EXISTS (
+      SELECT 1 FROM movimiento_stock m WHERE m.variante_id = v.id AND m.doc_origen_tipo = 'SEED_DEMO'
+  );
+
+INSERT INTO regla_reabastecimiento (variante_id, almacen_id, stock_minimo, stock_maximo, cantidad_reorden, activo)
+SELECT v.id, a.id, 10.0000, 50.0000, 20.0000, 1
+FROM producto_variante v
+JOIN almacen a ON a.codigo = 'ALM-PRI'
+WHERE v.sku = 'POS-LEC-2D-USB'
+  AND NOT EXISTS (
+      SELECT 1 FROM regla_reabastecimiento r WHERE r.variante_id = v.id AND r.almacen_id = a.id
+  );
