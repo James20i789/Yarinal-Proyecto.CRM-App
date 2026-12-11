@@ -163,3 +163,83 @@ WHERE u.username = 'gerente'
   AND NOT EXISTS (
       SELECT 1 FROM lead_prospecto l WHERE l.email_norm = 'hector.salinas@ferreteriasur.pe'
   );
+
+-- =============================================================================
+-- Semilla M3 Pipeline y Oportunidades + M4 Tareas (idempotente)
+-- =============================================================================
+
+INSERT INTO oportunidad (
+    nombre, pipeline_id, etapa_id, contacto_id, empresa_id,
+    monto, moneda, probabilidad, fecha_cierre_esp, estado,
+    propietario_id, equipo_id, notas, ultima_actividad_en, etapa_ingresada_en
+)
+SELECT 'Renovacion Licencia CRM + Inventario AgroAndina',
+       p.id, ep.id, c.id, e.id,
+       28500.00, 'PEN', ep.probabilidad, DATE_ADD(CURRENT_DATE, INTERVAL 15 DAY), 'ABIERTA',
+       u.id, eq.id, 'Propuesta tecnico-comercial presentada al comite de compras',
+       CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6)
+FROM pipeline p
+JOIN etapa_pipeline ep ON ep.pipeline_id = p.id AND ep.nombre = 'Propuesta Enviada'
+JOIN usuario u ON u.username = 'vendedor'
+JOIN equipo eq ON eq.nombre = 'Equipo Comercial Lima'
+JOIN empresa e ON e.ruc = '20550111222'
+JOIN contacto c ON c.tipo_doc = 'DNI' AND c.num_doc = '45891234'
+WHERE p.nombre = 'Pipeline Comercial Principal'
+  AND NOT EXISTS (
+      SELECT 1 FROM oportunidad o WHERE o.nombre = 'Renovacion Licencia CRM + Inventario AgroAndina'
+  );
+
+INSERT INTO oportunidad (
+    nombre, pipeline_id, etapa_id, contacto_id, empresa_id,
+    monto, moneda, probabilidad, fecha_cierre_esp, estado,
+    propietario_id, equipo_id, notas, ultima_actividad_en, etapa_ingresada_en
+)
+SELECT 'Expansion Sucursal Norte - Almacenes y Facturacion',
+       p.id, ep.id, c.id, e.id,
+       42000.00, 'PEN', ep.probabilidad, DATE_ADD(CURRENT_DATE, INTERVAL 30 DAY), 'ABIERTA',
+       u.id, eq.id, 'Negociacion de cronograma de despliegue en 2 almacenes',
+       CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6)
+FROM pipeline p
+JOIN etapa_pipeline ep ON ep.pipeline_id = p.id AND ep.nombre = 'Negociacion'
+JOIN usuario u ON u.username = 'gerente'
+JOIN equipo eq ON eq.nombre = 'Equipo Comercial Lima'
+JOIN empresa e ON e.ruc = '20550111338'
+JOIN contacto c ON c.tipo_doc = 'DNI' AND c.num_doc = '45891234'
+WHERE p.nombre = 'Pipeline Comercial Principal'
+  AND NOT EXISTS (
+      SELECT 1 FROM oportunidad o WHERE o.nombre = 'Expansion Sucursal Norte - Almacenes y Facturacion'
+  );
+
+INSERT INTO tarea (
+    titulo, descripcion, tipo, prioridad, estado,
+    fecha_vencimiento, entidad_tipo, entidad_id,
+    contacto_id, empresa_id, oportunidad_id, responsable_id
+)
+SELECT 'Llamar a Mariana Villanueva para confirmar propuesta',
+       'Revisar alcance de capacitacion y condiciones de pago',
+       'LLAMADA', 'ALTA', 'PENDIENTE',
+       TIMESTAMPADD(HOUR, 2, CURRENT_TIMESTAMP(6)),
+       'OPORTUNIDAD', o.id, o.contacto_id, o.empresa_id, o.id, u.id
+FROM oportunidad o
+JOIN usuario u ON u.username = 'vendedor'
+WHERE o.nombre = 'Renovacion Licencia CRM + Inventario AgroAndina'
+  AND NOT EXISTS (
+      SELECT 1 FROM tarea t WHERE t.titulo = 'Llamar a Mariana Villanueva para confirmar propuesta'
+  );
+
+INSERT INTO tarea (
+    titulo, descripcion, tipo, prioridad, estado,
+    fecha_vencimiento, entidad_tipo, entidad_id,
+    contacto_id, empresa_id, oportunidad_id, responsable_id
+)
+SELECT 'Enviar cronograma de implementacion Sucursal Norte',
+       'Compartir hitos de migracion de inventario y capacitacion',
+       'CORREO', 'MEDIA', 'EN_PROGRESO',
+       TIMESTAMPADD(DAY, 1, CURRENT_TIMESTAMP(6)),
+       'OPORTUNIDAD', o.id, o.contacto_id, o.empresa_id, o.id, u.id
+FROM oportunidad o
+JOIN usuario u ON u.username = 'gerente'
+WHERE o.nombre = 'Expansion Sucursal Norte - Almacenes y Facturacion'
+  AND NOT EXISTS (
+      SELECT 1 FROM tarea t WHERE t.titulo = 'Enviar cronograma de implementacion Sucursal Norte'
+  );
