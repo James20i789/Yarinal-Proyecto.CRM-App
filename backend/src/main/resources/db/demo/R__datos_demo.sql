@@ -127,3 +127,39 @@ SELECT c.id, t.id
 FROM contacto c
 JOIN etiqueta t ON t.nombre IN ('Corporativo', 'Cuenta Clave')
 WHERE c.tipo_doc = 'DNI' AND c.num_doc = '45891234';
+
+-- =============================================================================
+-- Semilla M1 Captacion de Leads (idempotente)
+-- =============================================================================
+
+INSERT INTO lead_prospecto (
+    nombres, apellidos, email, email_norm, telefono, telefono_norm,
+    empresa_nombre, empresa_ruc, cargo, fuente, utm_source, utm_medium, utm_campaign,
+    estado, score, propietario_id, equipo_id, notas, ultima_actividad_en
+)
+SELECT 'Camila', 'Navarro Rios', 'camila.navarro@logisticaandina.pe', 'camila.navarro@logisticaandina.pe',
+       '+51 984 112 233', '+51984112233', 'Logistica Andina Express S.A.C.', '20604455661',
+       'Gerente de Operaciones', 'WEB', 'google', 'cpc', 'campana_q4_erp',
+       'CALIFICADO', 35, u.id, e.id, 'Interesada en plan CRM + Inventario', CURRENT_TIMESTAMP(6)
+FROM usuario u
+JOIN equipo e ON e.nombre = 'Equipo Comercial Lima'
+WHERE u.username = 'vendedor'
+  AND NOT EXISTS (
+      SELECT 1 FROM lead_prospecto l WHERE l.email_norm = 'camila.navarro@logisticaandina.pe'
+  );
+
+INSERT INTO lead_prospecto (
+    nombres, apellidos, email, email_norm, telefono, telefono_norm,
+    empresa_nombre, cargo, fuente, utm_source, utm_medium, utm_campaign,
+    estado, score, propietario_id, equipo_id, notas, ultima_actividad_en
+)
+SELECT 'Hector', 'Salinas Vega', 'hector.salinas@ferreteriasur.pe', 'hector.salinas@ferreteriasur.pe',
+       '+51 977 334 455', '+51977334455', 'Ferreteria del Sur E.I.R.L.', 'Administrador',
+       'REFERIDO', 'cliente_vip', 'referido', 'programa_embajadores',
+       'NUEVO', 55, u.id, e.id, 'Referido por AgroAndina', CURRENT_TIMESTAMP(6)
+FROM usuario u
+JOIN equipo e ON e.nombre = 'Equipo Comercial Lima'
+WHERE u.username = 'gerente'
+  AND NOT EXISTS (
+      SELECT 1 FROM lead_prospecto l WHERE l.email_norm = 'hector.salinas@ferreteriasur.pe'
+  );
