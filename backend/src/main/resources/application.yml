@@ -57,7 +57,7 @@ springdoc:
 
 app:
   nombre-comercial: ${APP_COMMERCIAL_NAME:Yarinal CRM App}
-  version: 0.5.0
+  version: 0.6.0
   moneda-defecto: PEN
   zona-horaria-defecto: America/Lima
   cors-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
