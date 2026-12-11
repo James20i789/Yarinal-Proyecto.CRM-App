@@ -37,7 +37,7 @@ export const MENU_NAVEGACION: readonly ItemMenu[] = [
     sigla: 'M3',
     modulo: 'Oportunidades',
     permisosRequeridos: ['PIPELINE:LEER'],
-    habilitadoEnFaseActual: false,
+    habilitadoEnFaseActual: true,
   },
   {
     etiqueta: 'Catálogo e Inventario',
