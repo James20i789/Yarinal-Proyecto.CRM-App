@@ -16,6 +16,7 @@ const REINTENTO_REFRESH = new HttpContextToken<boolean>(() => false);
 
 const RUTAS_PUBLICAS_SIN_BEARER = [
   '/api/v1/health',
+  '/api/v1/public/leads',
   '/api/v1/auth/login',
   '/api/v1/auth/refresh',
   '/api/v1/auth/logout',
