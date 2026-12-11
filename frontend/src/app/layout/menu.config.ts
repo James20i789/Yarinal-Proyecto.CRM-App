@@ -45,7 +45,7 @@ export const MENU_NAVEGACION: readonly ItemMenu[] = [
     sigla: 'M7',
     modulo: 'Inventario',
     permisosRequeridos: ['CATALOGO:LEER', 'INVENTARIO:LEER'],
-    habilitadoEnFaseActual: false,
+    habilitadoEnFaseActual: true,
   },
   {
     etiqueta: 'Compras y Ventas',

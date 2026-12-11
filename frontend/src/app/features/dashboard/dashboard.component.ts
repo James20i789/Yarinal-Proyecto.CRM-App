@@ -326,6 +326,6 @@ export class DashboardComponent implements OnInit {
     if (datos) {
       return `Estado ${datos.baseDatos.estado} · latencia ${datos.baseDatos.latenciaMs} ms`;
     }
-    return 'Flyway V1–V5 · Hibernate ddl-auto=validate';
+    return 'Flyway V1–V6 · Hibernate ddl-auto=validate';
   }
 }

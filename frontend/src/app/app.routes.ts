@@ -71,6 +71,13 @@ export const routes: Routes = [
           import('./features/pipeline/pipeline.routes').then((m) => m.PIPELINE_ROUTES),
       },
       {
+        path: 'inventario',
+        canActivate: [roleGuard],
+        data: { permisos: ['CATALOGO:LEER', 'INVENTARIO:LEER'] },
+        loadChildren: () =>
+          import('./features/inventario/inventario.routes').then((m) => m.INVENTARIO_ROUTES),
+      },
+      {
         path: 'admin',
         canActivate: [roleGuard],
         data: { permisos: ['ADMIN:LEER', 'AUDITORIA:LEER'] },
