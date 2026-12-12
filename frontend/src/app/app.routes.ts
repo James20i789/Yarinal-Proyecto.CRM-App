@@ -78,6 +78,13 @@ export const routes: Routes = [
           import('./features/inventario/inventario.routes').then((m) => m.INVENTARIO_ROUTES),
       },
       {
+        path: 'ventas',
+        canActivate: [roleGuard],
+        data: { permisos: ['COMPRA:LEER', 'VENTA:LEER'] },
+        loadChildren: () =>
+          import('./features/ventas/ventas.routes').then((m) => m.VENTAS_ROUTES),
+      },
+      {
         path: 'admin',
         canActivate: [roleGuard],
         data: { permisos: ['ADMIN:LEER', 'AUDITORIA:LEER'] },

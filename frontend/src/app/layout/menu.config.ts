@@ -53,7 +53,7 @@ export const MENU_NAVEGACION: readonly ItemMenu[] = [
     sigla: 'M9',
     modulo: 'Operaciones',
     permisosRequeridos: ['COMPRA:LEER', 'VENTA:LEER'],
-    habilitadoEnFaseActual: false,
+    habilitadoEnFaseActual: true,
   },
   {
     etiqueta: 'Facturación y Tickets',
