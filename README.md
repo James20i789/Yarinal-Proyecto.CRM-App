@@ -24,7 +24,7 @@ Todo el flujo de negocio opera sobre un único modelo relacional transaccional e
 | **Fase 4** | Captación de leads: formulario público, importación CSV, scoring y conversión atómica (M1) | `v0.4.0` | Completada |
 | **Fase 5** | Pipeline kanban con pronóstico, línea de tiempo completa y gestión de tareas (M3, M4) | `v0.5.0` | Completada |
 | **Fase 6** | Catálogo, variantes, listas de precios, almacenes, kardex inmutable y conteo físico (M6, M7) | `v0.6.0` | Completada |
-| **Fase 7** | Compras y ventas: órdenes de compra, recepciones, cotizaciones, pedidos y entregas (M8, M9) | `v0.7.0` | Pendiente |
+| **Fase 7** | Compras y ventas: órdenes de compra, recepciones, cotizaciones, pedidos y entregas (M8, M9) | `v0.7.0` | Completada |
 | **Fase 8** | Facturación interna, pagos mixtos/parciales, notas de crédito, cobranza y tickets SLA (M10, M11) | `v0.8.0` | Pendiente |
 | **Fase 9** | Motor de automatización idempotente, reportes SQL y dashboards ejecutivos (M5, M12) | `v0.9.0` | Pendiente |
 | **Fase 10** | Pruebas E2E Playwright del flujo completo, optimización N+1, datos demo y publicación | `v1.0.0` | Pendiente |
