@@ -29,6 +29,11 @@ jobs:
           java-version: '21'
           cache: maven
 
+      - name: Configurar mirror resiliente de Maven Central
+        run: |
+          mkdir -p ~/.m2
+          printf '<settings><mirrors><mirror><id>google-maven-central</id><name>Google Maven Central Mirror</name><url>https://maven-central.storage-download.googleapis.com/maven2/</url><mirrorOf>central</mirrorOf></mirror></mirrors></settings>\n' > ~/.m2/settings.xml
+
       - name: Compilar y verificar (JUnit 5 + Testcontainers)
         run: mvn -B verify
 
