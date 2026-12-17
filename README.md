@@ -26,7 +26,7 @@ Todo el flujo de negocio opera sobre un único modelo relacional transaccional e
 | **Fase 6** | Catálogo, variantes, listas de precios, almacenes, kardex inmutable y conteo físico (M6, M7) | `v0.6.0` | Completada |
 | **Fase 7** | Compras y ventas: órdenes de compra, recepciones, cotizaciones, pedidos y entregas (M8, M9) | `v0.7.0` | Completada |
 | **Fase 8** | Facturación interna, pagos mixtos/parciales, notas de crédito, cobranza y tickets SLA (M10, M11) | `v0.8.0` | Completada |
-| **Fase 9** | Motor de automatización idempotente, reportes SQL y dashboards ejecutivos (M5, M12) | `v0.9.0` | Pendiente |
+| **Fase 9** | Motor de automatización idempotente, reportes SQL y dashboards ejecutivos (M5, M12) | `v0.9.0` | Completada |
 | **Fase 10** | Pruebas E2E Playwright del flujo completo, optimización N+1, datos demo y publicación | `v1.0.0` | Pendiente |
 
 ---
