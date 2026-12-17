@@ -60,8 +60,8 @@ export const MENU_NAVEGACION: readonly ItemMenu[] = [
     ruta: '/facturacion',
     sigla: 'M10',
     modulo: 'Cobranza y SLA',
-    permisosRequeridos: ['FACTURACION:LEER', 'POSTVENTA:LEER'],
-    habilitadoEnFaseActual: false,
+    permisosRequeridos: ['FACTURACION:LEER', 'POSTVENTA:LEER', 'TICKET:LEER'],
+    habilitadoEnFaseActual: true,
   },
   {
     etiqueta: 'Reportes y Reglas',

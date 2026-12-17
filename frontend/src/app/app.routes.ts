@@ -85,6 +85,20 @@ export const routes: Routes = [
           import('./features/ventas/ventas.routes').then((m) => m.VENTAS_ROUTES),
       },
       {
+        path: 'facturacion',
+        canActivate: [roleGuard],
+        data: { permisos: ['FACTURACION:LEER', 'POSTVENTA:LEER', 'TICKET:LEER'] },
+        loadChildren: () =>
+          import('./features/facturacion/facturacion.routes').then(
+            (m) => m.FACTURACION_ROUTES
+          ),
+      },
+      {
+        path: 'tickets',
+        pathMatch: 'full',
+        redirectTo: 'facturacion/tickets',
+      },
+      {
         path: 'admin',
         canActivate: [roleGuard],
         data: { permisos: ['ADMIN:LEER', 'AUDITORIA:LEER'] },
