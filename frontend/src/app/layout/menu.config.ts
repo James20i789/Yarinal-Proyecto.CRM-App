@@ -69,7 +69,7 @@ export const MENU_NAVEGACION: readonly ItemMenu[] = [
     sigla: 'M12',
     modulo: 'Analítica',
     permisosRequeridos: ['REPORTE:LEER', 'AUTOMATIZACION:LEER'],
-    habilitadoEnFaseActual: false,
+    habilitadoEnFaseActual: true,
   },
   {
     etiqueta: 'Administración',

@@ -99,6 +99,18 @@ export const routes: Routes = [
         redirectTo: 'facturacion/tickets',
       },
       {
+        path: 'reportes',
+        canActivate: [roleGuard],
+        data: { permisos: ['REPORTE:LEER', 'AUTOMATIZACION:LEER'] },
+        loadChildren: () =>
+          import('./features/reportes/reportes.routes').then((m) => m.REPORTES_ROUTES),
+      },
+      {
+        path: 'automatizacion',
+        pathMatch: 'full',
+        redirectTo: 'reportes/automatizacion',
+      },
+      {
         path: 'admin',
         canActivate: [roleGuard],
         data: { permisos: ['ADMIN:LEER', 'AUDITORIA:LEER'] },
