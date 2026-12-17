@@ -3,6 +3,7 @@ package pe.yarinal.crm.service.postventa;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -110,7 +111,7 @@ public class PostventaService {
             throw new SolicitudInvalidaException("El ticket debe vincularse al menos a un contacto, empresa o pedido.");
         }
 
-        Instant ahora = Instant.now(clock);
+        Instant ahora = ahoraMicros();
         PoliticaSla politica = resolverPoliticaSla(req.prioridad());
         NumeracionDocumentoService.NumeroEmitido num = numeracionService.siguienteNumero(TipoDocumentoSerie.TKT, "TKT01");
 
@@ -232,7 +233,7 @@ public class PostventaService {
             );
         }
 
-        Instant ahora = Instant.now(clock);
+        Instant ahora = ahoraMicros();
 
         if (actual == EstadoTicket.ABIERTO && destino == EstadoTicket.EN_PROCESO && t.getPrimeraRespuestaEn() == null) {
             t.setPrimeraRespuestaEn(ahora);
@@ -286,6 +287,10 @@ public class PostventaService {
         return obtenerTicket(t.getId());
     }
 
+    private Instant ahoraMicros() {
+        return Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
+    }
+
     public static PoliticaSla resolverPoliticaSla(PrioridadTicket prioridad) {
         return switch (prioridad) {
             case CRITICA -> new PoliticaSla(Duration.ofHours(1), Duration.ofHours(4));
@@ -299,7 +304,7 @@ public class PostventaService {
     }
 
     private TicketResponse toTicketResponse(Ticket t) {
-        Instant refEvaluacion = t.getSlaPausadoDesde() != null ? t.getSlaPausadoDesde() : Instant.now(clock);
+        Instant refEvaluacion = t.getSlaPausadoDesde() != null ? t.getSlaPausadoDesde() : ahoraMicros();
         boolean respVencida = t.getPrimeraRespuestaEn() != null
                 ? t.getPrimeraRespuestaEn().isAfter(t.getLimiteRespuesta())
                 : refEvaluacion.isAfter(t.getLimiteRespuesta());
