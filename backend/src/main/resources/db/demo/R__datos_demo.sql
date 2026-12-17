@@ -369,3 +369,77 @@ JOIN empresa e ON e.ruc = '20550111222'
 JOIN usuario u ON u.username = 'soporte'
 WHERE c.tipo_doc = 'DNI' AND c.num_doc = '45891234'
   AND NOT EXISTS (SELECT 1 FROM ticket t WHERE t.codigo_documento = 'TKT01-900001');
+
+-- =============================================================================
+-- Semilla M5 Plantillas de Correo y Reglas de Automatizacion (idempotente)
+-- =============================================================================
+
+INSERT INTO plantilla_correo (codigo, nombre, asunto, cuerpo, variables_json, activo)
+VALUES
+    ('PLT_LEAD_BIENVENIDA', 'Bienvenida y Asignacion de Lead', 'Bienvenido {{nombre}} - Seguimiento Yarinal CRM', 'Hola {{nombre}}, hemos recibido tu solicitud desde {{fuente}} y un asesor comercial te contactara pronto.', JSON_ARRAY('nombre', 'fuente'), 1),
+    ('PLT_OPORT_INACTIVA', 'Alerta de Oportunidad sin Actividad', 'Alerta comercial: oportunidad {{nombre}} lleva {{dias}} dias inactiva', 'La oportunidad {{nombre}} por {{monto}} requiere seguimiento inmediato.', JSON_ARRAY('nombre', 'dias', 'monto'), 1),
+    ('PLT_STOCK_BAJO', 'Alerta de Reabastecimiento de Inventario', 'Stock bajo en {{almacen}} para SKU {{sku}}', 'El SKU {{sku}} tiene {{disponible}} unidades disponibles (minimo {{minimo}}). Sugerimos reordenar {{reorden}}.', JSON_ARRAY('almacen', 'sku', 'disponible', 'minimo', 'reorden'), 1),
+    ('PLT_FACTURA_VENCIDA', 'Recordatorio de Comprobante Vencido', 'Recordatorio de pago: comprobante {{codigo}} vencido', 'Estimado {{cliente}}, el comprobante {{codigo}} presenta un saldo pendiente de {{saldo}} con vencimiento {{vencimiento}}.', JSON_ARRAY('cliente', 'codigo', 'saldo', 'vencimiento'), 1)
+ON DUPLICATE KEY UPDATE
+    asunto = VALUES(asunto),
+    fecha_actualizacion = CURRENT_TIMESTAMP(6);
+
+INSERT INTO regla_automatizacion (codigo, nombre, descripcion, disparador, condiciones_json, acciones_json, plantilla_id, activo)
+SELECT 'REG_LEAD_NUEVO',
+       'Asignar y crear tarea para lead nuevo',
+       'Al ingresar un lead en estado NUEVO asigna vendedor si falta, crea tarea de primer contacto y registra correo',
+       'LEAD_NUEVO',
+       JSON_OBJECT('scoreMinimo', 0),
+       JSON_OBJECT('asignarUsername', 'vendedor', 'crearTarea', true, 'tituloTarea', 'Contactar nuevo lead', 'prioridadTarea', 'ALTA', 'enviarCorreo', true),
+       p.id,
+       1
+FROM plantilla_correo p
+WHERE p.codigo = 'PLT_LEAD_BIENVENIDA'
+ON DUPLICATE KEY UPDATE
+    nombre = VALUES(nombre),
+    fecha_actualizacion = CURRENT_TIMESTAMP(6);
+
+INSERT INTO regla_automatizacion (codigo, nombre, descripcion, disparador, condiciones_json, acciones_json, plantilla_id, activo)
+SELECT 'REG_OPORT_INACTIVA_7D',
+       'Alerta por oportunidad sin actividad en 7 dias',
+       'Detecta oportunidades abiertas sin actividad durante 7 o mas dias y genera tarea urgente',
+       'OPORTUNIDAD_INACTIVA',
+       JSON_OBJECT('diasInactividad', 7),
+       JSON_OBJECT('crearTarea', true, 'tituloTarea', 'Reactivar oportunidad sin actividad (7+ dias)', 'prioridadTarea', 'URGENTE', 'enviarCorreo', true),
+       p.id,
+       1
+FROM plantilla_correo p
+WHERE p.codigo = 'PLT_OPORT_INACTIVA'
+ON DUPLICATE KEY UPDATE
+    nombre = VALUES(nombre),
+    fecha_actualizacion = CURRENT_TIMESTAMP(6);
+
+INSERT INTO regla_automatizacion (codigo, nombre, descripcion, disparador, condiciones_json, acciones_json, plantilla_id, activo)
+SELECT 'REG_STOCK_BAJO',
+       'Tarea de compra ante stock bajo',
+       'Cuando el stock disponible cae por debajo o igual al minimo genera tarea de reposicion para Compras',
+       'STOCK_BAJO',
+       JSON_OBJECT('soloActivos', true),
+       JSON_OBJECT('responsableUsername', 'compras', 'crearTarea', true, 'tituloTarea', 'Generar orden de compra por stock bajo', 'prioridadTarea', 'ALTA', 'enviarCorreo', true),
+       p.id,
+       1
+FROM plantilla_correo p
+WHERE p.codigo = 'PLT_STOCK_BAJO'
+ON DUPLICATE KEY UPDATE
+    nombre = VALUES(nombre),
+    fecha_actualizacion = CURRENT_TIMESTAMP(6);
+
+INSERT INTO regla_automatizacion (codigo, nombre, descripcion, disparador, condiciones_json, acciones_json, plantilla_id, activo)
+SELECT 'REG_FACTURA_VENCIDA',
+       'Recordatorio y seguimiento de factura vencida',
+       'Marca facturas vencidas y registra recordatorio de cobranza mas tarea de seguimiento',
+       'FACTURA_VENCIDA',
+       JSON_OBJECT('saldoMinimo', 0.01),
+       JSON_OBJECT('responsableUsername', 'gerente', 'crearTarea', true, 'tituloTarea', 'Gestionar cobranza de comprobante vencido', 'prioridadTarea', 'ALTA', 'enviarCorreo', true),
+       p.id,
+       1
+FROM plantilla_correo p
+WHERE p.codigo = 'PLT_FACTURA_VENCIDA'
+ON DUPLICATE KEY UPDATE
+    nombre = VALUES(nombre),
+    fecha_actualizacion = CURRENT_TIMESTAMP(6);
