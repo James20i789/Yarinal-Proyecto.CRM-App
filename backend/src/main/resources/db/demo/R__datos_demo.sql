@@ -348,3 +348,24 @@ VALUES
 ON DUPLICATE KEY UPDATE
     nombre_comercial = VALUES(nombre_comercial),
     fecha_actualizacion = CURRENT_TIMESTAMP(6);
+
+-- =============================================================================
+-- Semilla M11 Ticket Postventa demo (idempotente)
+-- =============================================================================
+
+INSERT INTO ticket (
+    serie, numero, codigo_documento, asunto, descripcion, categoria, prioridad, estado,
+    contacto_id, empresa_id, responsable_id, limite_respuesta, limite_resolucion
+)
+SELECT 'TKT01', 900001, 'TKT01-900001',
+       'Configuracion de lector 2D en Almacen Sucursal Norte',
+       'Cliente solicita apoyo para enlazar lector optico por Bluetooth',
+       'SOPORTE_TECNICO', 'ALTA', 'EN_PROCESO',
+       c.id, e.id, u.id,
+       TIMESTAMPADD(HOUR, 2, CURRENT_TIMESTAMP(6)),
+       TIMESTAMPADD(HOUR, 12, CURRENT_TIMESTAMP(6))
+FROM contacto c
+JOIN empresa e ON e.ruc = '20550111222'
+JOIN usuario u ON u.username = 'soporte'
+WHERE c.tipo_doc = 'DNI' AND c.num_doc = '45891234'
+  AND NOT EXISTS (SELECT 1 FROM ticket t WHERE t.codigo_documento = 'TKT01-900001');
