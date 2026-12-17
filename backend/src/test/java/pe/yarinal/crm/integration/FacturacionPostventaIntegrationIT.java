@@ -117,7 +117,7 @@ class FacturacionPostventaIntegrationIT {
         );
 
         ConciliacionKardexResponse kardexTrasEntrega = restTemplate.exchange(
-                "/api/v1/inventario/kardex/" + varianteId + "/conciliacion", HttpMethod.GET, new HttpEntity<>(headersAdmin),
+                "/api/v1/inventario/conciliacion/" + varianteId, HttpMethod.GET, new HttpEntity<>(headersAdmin),
                 ConciliacionKardexResponse.class
         ).getBody();
         assertThat(kardexTrasEntrega.existenciaFisicaTotal()).isEqualByComparingTo("16.0000");
@@ -194,7 +194,7 @@ class FacturacionPostventaIntegrationIT {
         assertThat(pagosTrasAnulacion).hasSize(2).allMatch(PagoResponse::revertido);
 
         ConciliacionKardexResponse kardexTrasAnulacion = restTemplate.exchange(
-                "/api/v1/inventario/kardex/" + varianteId + "/conciliacion", HttpMethod.GET, new HttpEntity<>(headersAdmin),
+                "/api/v1/inventario/conciliacion/" + varianteId, HttpMethod.GET, new HttpEntity<>(headersAdmin),
                 ConciliacionKardexResponse.class
         ).getBody();
         assertThat(kardexTrasAnulacion.existenciaFisicaTotal()).isEqualByComparingTo("18.0000");
