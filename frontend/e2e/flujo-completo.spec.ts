@@ -26,7 +26,7 @@ interface OportunidadResponse {
 }
 
 interface ProductoPageResponse {
-  contenido: Array<{
+  content: Array<{
     id: number;
     nombre: string;
     variantes: Array<{ id: number; sku: string }>;
@@ -146,7 +146,7 @@ test.describe('Flujo E2E completo de negocio (M1 a M12)', () => {
           apellidos: 'apellidos',
           email: 'email',
           telefono: 'telefono',
-          empresa: 'empresaNombre',
+          empresaNombre: 'empresa',
           cargo: 'cargo',
           fuente: 'fuente',
         },
@@ -239,7 +239,7 @@ test.describe('Flujo E2E completo de negocio (M1 a M12)', () => {
       }),
       'busqueda de productos'
     );
-    const varianteConStock = productos.contenido
+    const varianteConStock = productos.content
       .flatMap((p) => p.variantes)
       .find((v) => v.sku === 'POS-LEC-2D-USB');
     expect(varianteConStock).toBeTruthy();
