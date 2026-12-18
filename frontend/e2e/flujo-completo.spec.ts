@@ -162,7 +162,8 @@ test.describe('Flujo E2E completo de negocio (M1 a M12)', () => {
     expect(leadId).toBeTruthy();
 
     // Verificar en UI que el lead importado aparece en la bandeja M1
-    await page.goto('/leads');
+    await page.locator('a[href="/leads"]').first().click();
+    await expect(page).toHaveURL(/\/leads/);
     await expect(page.getByText(emailLead)).toBeVisible();
 
     // 3. Calificar (NUEVO -> CONTACTADO -> CALIFICADO) y convertir lead atomicamente a Contacto + Empresa
@@ -226,7 +227,8 @@ test.describe('Flujo E2E completo de negocio (M1 a M12)', () => {
     );
     expect(oportunidad.id).toBeGreaterThan(0);
 
-    await page.goto('/pipeline');
+    await page.locator('a[href="/pipeline"]').first().click();
+    await expect(page).toHaveURL(/\/pipeline/);
     await expect(page.getByText(nombreOportunidad)).toBeVisible();
 
     // Localizar variante almacenable con stock semilla (POS-LEC-2D-USB) y almacen principal
@@ -325,8 +327,9 @@ test.describe('Flujo E2E completo de negocio (M1 a M12)', () => {
     );
     expect(entrega.estadoPedidoActualizado).toBe('ENTREGADO');
 
-    await page.goto('/ventas');
-    await expect(page.getByText(cotizacion.codigoDocumento)).toBeVisible();
+    await page.locator('a[href="/ventas"]').first().click();
+    await expect(page).toHaveURL(/\/ventas/);
+    await expect(page.getByText(pedido.codigoDocumento)).toBeVisible();
 
     // 8. Emitir comprobante interno (M10) desde el pedido entregado
     const factura = await leerJsonOk<FacturaResponse>(
@@ -361,7 +364,8 @@ test.describe('Flujo E2E completo de negocio (M1 a M12)', () => {
     expect(pago.vuelto).toBeCloseTo(10, 2);
     expect(pago.saldoRestanteFactura).toBeCloseTo(0, 2);
 
-    await page.goto('/facturacion');
+    await page.locator('a[href="/facturacion"]').first().click();
+    await expect(page).toHaveURL(/\/facturacion/);
     await expect(page.getByText(factura.codigoDocumento)).toBeVisible();
 
     // 10. Verificar reportes SQL (M12) reflejando las operaciones del flujo completo
@@ -378,7 +382,8 @@ test.describe('Flujo E2E completo de negocio (M1 a M12)', () => {
     );
     expect(cobranza.kpis.totalCobradoPeriodo).toBeGreaterThanOrEqual(factura.total);
 
-    await page.goto('/reportes');
+    await page.locator('a[href="/reportes"]').first().click();
+    await expect(page).toHaveURL(/\/reportes/);
     await expect(page.getByRole('heading', { name: /Reportes/i }).first()).toBeVisible();
   });
 });
