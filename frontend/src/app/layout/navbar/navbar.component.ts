@@ -32,7 +32,7 @@ import { BadgeEstadoComponent } from '../../shared/components/badge-estado/badge
       </div>
 
       <div class="navbar-acciones">
-        <app-badge-estado texto="Fase 2 · Seguridad M13" variante="info" />
+        <app-badge-estado texto="Suite CRM + ERP · M1–M13" variante="exito" />
 
         <a
           class="enlace-swagger"
