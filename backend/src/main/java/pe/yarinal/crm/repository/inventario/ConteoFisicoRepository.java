@@ -11,6 +11,6 @@ public interface ConteoFisicoRepository extends JpaRepository<ConteoFisico, Long
     @EntityGraph(attributePaths = {"almacen", "aprobadoPor", "lineas", "lineas.variante", "lineas.ubicacion", "lineas.lote"})
     Optional<ConteoFisico> findDetalleById(Long id);
 
-    @EntityGraph(attributePaths = {"almacen", "aprobadoPor"})
+    @EntityGraph(attributePaths = {"almacen", "aprobadoPor", "lineas", "lineas.variante", "lineas.ubicacion", "lineas.lote"})
     List<ConteoFisico> findAllByOrderByFechaCreacionDescIdDesc();
 }

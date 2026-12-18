@@ -82,7 +82,7 @@ public class FacturacionService {
     @Transactional(readOnly = true)
     public List<FacturaResponse> listarFacturas() {
         return facturaRepository.findAllByOrderByFechaCreacionDescIdDesc().stream()
-                .map(f -> toFacturaResponse(facturaRepository.findDetalleById(f.getId()).orElse(f)))
+                .map(this::toFacturaResponse)
                 .toList();
     }
 

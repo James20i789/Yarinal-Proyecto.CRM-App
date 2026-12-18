@@ -49,3 +49,8 @@
 - **Estado:** Aceptado (Fase 0).
 - **Decisión:** Registrar evidencias de consentimiento por contacto, aplicar anonimización irreversible en lugar de borrado físico cuando existan documentos históricos asociados y evitar datos personales en logs.
 - **Motivo:** Cumplimiento normativo sin romper integridad referencial de pedidos, facturas o auditoría.
+
+## ADR-11: Omisión de Redis en `v1.0.0` y auditoría de índices y consultas N+1
+- **Estado:** Aceptado (Fase 10).
+- **Decisión:** No incorporar caché distribuida Redis en `v1.0.0`. Todas las agregaciones de reportes y dashboards (M12) se ejecutan directamente en MySQL 8.4 sobre índices compuestos declarados en las migraciones Flyway `V1`–`V9`, todas las relaciones JPA son `FetchType.LAZY` con `spring.jpa.open-in-view=false`, y se eliminaron los bucles N+1 detectados en listados y procesos programados (`FacturacionService.listarFacturas`, `CompraService.listarOrdenesCompra`, `VentaService.listarCotizaciones`, `VentaService.listarPedidos`, `InventarioService.listarConteos` y `AutomatizacionService.evaluarReglaOportunidadesInactivas`) mediante `@EntityGraph`.
+- **Motivo:** Con la carga esperada de una PyME y las consultas agregadas en SQL nativo, MySQL 8.4 responde en milisegundos sin añadir un cuarto contenedor ni complejidad de invalidación de caché al arranque `docker compose up`. Si una futura versión requiere alta concurrencia de lectura para dashboards o catálogo público, Redis podrá habilitarse detrás de `@Cacheable` sin romper el contrato de la API.

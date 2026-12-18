@@ -11,7 +11,7 @@ public interface CotizacionRepository extends JpaRepository<Cotizacion, Long> {
     @EntityGraph(attributePaths = {"contacto", "empresa", "oportunidad", "listaPrecio", "propietario", "lineas", "lineas.variante"})
     Optional<Cotizacion> findDetalleById(Long id);
 
-    @EntityGraph(attributePaths = {"contacto", "empresa", "propietario"})
+    @EntityGraph(attributePaths = {"contacto", "empresa", "oportunidad", "listaPrecio", "propietario", "lineas", "lineas.variante"})
     List<Cotizacion> findAllByOrderByFechaCreacionDescIdDesc();
 
     int countBySerieAndNumero(String serie, Integer numero);

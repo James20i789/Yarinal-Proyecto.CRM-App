@@ -105,7 +105,7 @@ public class CompraService {
     @Transactional(readOnly = true)
     public List<OrdenCompraResponse> listarOrdenesCompra() {
         return ordenCompraRepository.findAllByOrderByFechaCreacionDescIdDesc().stream()
-                .map(oc -> toOrdenResponse(ordenCompraRepository.findDetalleById(oc.getId()).orElse(oc)))
+                .map(this::toOrdenResponse)
                 .toList();
     }
 

@@ -11,6 +11,6 @@ public interface OrdenCompraRepository extends JpaRepository<OrdenCompra, Long> 
     @EntityGraph(attributePaths = {"proveedor", "almacenDestino", "lineas", "lineas.variante"})
     Optional<OrdenCompra> findDetalleById(Long id);
 
-    @EntityGraph(attributePaths = {"proveedor", "almacenDestino"})
+    @EntityGraph(attributePaths = {"proveedor", "almacenDestino", "lineas", "lineas.variante"})
     List<OrdenCompra> findAllByOrderByFechaCreacionDescIdDesc();
 }

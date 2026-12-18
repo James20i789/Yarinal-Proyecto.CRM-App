@@ -20,7 +20,7 @@ public interface FacturaRepository extends JpaRepository<Factura, Long> {
     @Query("SELECT f FROM Factura f JOIN FETCH f.pedido p JOIN FETCH p.almacen WHERE f.id = :id")
     Optional<Factura> bloquearPorId(@Param("id") Long id);
 
-    @EntityGraph(attributePaths = {"pedido", "contacto", "empresa"})
+    @EntityGraph(attributePaths = {"pedido", "pedido.almacen", "contacto", "empresa", "lineas", "lineas.variante", "lineas.pedidoLinea"})
     List<Factura> findAllByOrderByFechaCreacionDescIdDesc();
 
     @EntityGraph(attributePaths = {"pedido", "contacto", "empresa"})

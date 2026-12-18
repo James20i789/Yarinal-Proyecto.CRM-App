@@ -109,7 +109,7 @@ public class VentaService {
     @Transactional(readOnly = true)
     public List<CotizacionResponse> listarCotizaciones() {
         return cotizacionRepository.findAllByOrderByFechaCreacionDescIdDesc().stream()
-                .map(c -> toCotizacionResponse(cotizacionRepository.findDetalleById(c.getId()).orElse(c)))
+                .map(this::toCotizacionResponse)
                 .toList();
     }
 
@@ -216,7 +216,7 @@ public class VentaService {
     @Transactional(readOnly = true)
     public List<PedidoResponse> listarPedidos() {
         return pedidoRepository.findAllByOrderByFechaCreacionDescIdDesc().stream()
-                .map(p -> toPedidoResponse(pedidoRepository.findDetalleById(p.getId()).orElse(p)))
+                .map(this::toPedidoResponse)
                 .toList();
     }
 

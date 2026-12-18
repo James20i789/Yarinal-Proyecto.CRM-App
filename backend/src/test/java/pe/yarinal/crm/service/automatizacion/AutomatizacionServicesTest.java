@@ -180,8 +180,7 @@ class AutomatizacionServicesTest {
 
         when(reglaRepository.findByActivoTrueOrderByIdAsc()).thenReturn(List.of(regLead, regOport));
         when(leadRepository.findByArchivadoFalseAndFusionadoEnIsNull()).thenReturn(List.of(lead));
-        when(oportunidadRepository.findAll()).thenReturn(List.of(opInactiva));
-        when(oportunidadRepository.findDetalleById(202L)).thenReturn(Optional.of(opInactiva));
+        when(oportunidadRepository.findByEstadoAndArchivadoFalseOrderByIdAsc(EstadoOportunidad.ABIERTA)).thenReturn(List.of(opInactiva));
         when(usuarioRepository.findConRolesYPermisosByUsernameIgnoreCase("vendedor")).thenReturn(Optional.of(vendedor));
 
         when(ejecucionRepository.existsByClaveIdemp(any())).thenAnswer(inv -> clavesRegistradas.contains(inv.getArgument(0)));

@@ -352,21 +352,18 @@ public class AutomatizacionService {
     private void evaluarReglaOportunidadesInactivas(ReglaAutomatizacion regla, Instant ahora, ContadoresCiclo cont) {
         int diasInactividad = extraerEntero(regla.getCondiciones(), "diasInactividad", 7);
 
-        for (Oportunidad op : oportunidadRepository.findAll()) {
-            if (op.isArchivado() || op.getEstado() != EstadoOportunidad.ABIERTA) continue;
-
-            Instant ref = op.getUltimaActividadEn() != null ? op.getUltimaActividadEn() : op.getFechaCreacion();
+        for (Oportunidad opDet : oportunidadRepository.findByEstadoAndArchivadoFalseOrderByIdAsc(EstadoOportunidad.ABIERTA)) {
+            Instant ref = opDet.getUltimaActividadEn() != null ? opDet.getUltimaActividadEn() : opDet.getFechaCreacion();
             if (ref == null) continue;
             long dias = Duration.between(ref, ahora).toDays();
             if (dias < diasInactividad) continue;
 
-            String claveIdemp = "REG:" + regla.getId() + ":OP_INACT:" + op.getId() + ":" + ref.getEpochSecond();
+            String claveIdemp = "REG:" + regla.getId() + ":OP_INACT:" + opDet.getId() + ":" + ref.getEpochSecond();
             if (ejecucionRepository.existsByClaveIdemp(claveIdemp)) {
                 cont.omitidas++;
                 continue;
             }
 
-            Oportunidad opDet = oportunidadRepository.findDetalleById(op.getId()).orElse(op);
             Usuario responsable = opDet.getPropietario() != null
                     ? opDet.getPropietario()
                     : resolverUsuarioPorUsernameOFallback("gerente");

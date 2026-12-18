@@ -11,6 +11,6 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @EntityGraph(attributePaths = {"cotizacion", "contacto", "empresa", "almacen", "propietario", "lineas", "lineas.variante"})
     Optional<Pedido> findDetalleById(Long id);
 
-    @EntityGraph(attributePaths = {"contacto", "empresa", "almacen", "propietario"})
+    @EntityGraph(attributePaths = {"cotizacion", "contacto", "empresa", "almacen", "propietario", "lineas", "lineas.variante"})
     List<Pedido> findAllByOrderByFechaCreacionDescIdDesc();
 }

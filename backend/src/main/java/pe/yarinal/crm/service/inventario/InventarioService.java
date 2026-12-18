@@ -389,7 +389,7 @@ public class InventarioService {
     @Transactional(readOnly = true)
     public List<ConteoFisicoResponse> listarConteos() {
         return conteoRepository.findAllByOrderByFechaCreacionDescIdDesc().stream()
-                .map(c -> toConteoResponse(conteoRepository.findDetalleById(c.getId()).orElse(c)))
+                .map(this::toConteoResponse)
                 .toList();
     }
 
