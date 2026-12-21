@@ -54,9 +54,9 @@ type EstadoCargaSalud = 'cargando' | 'conectado' | 'sin_conexion';
           detalle="Persistencia UTC DATETIME(6) · DECIMAL(15,2)"
         />
         <app-kpi-card
-          etiqueta="Módulos Planificados"
-          valor="13 Módulos"
-          detalle="Cortes verticales progresivos Fases 1 a 10"
+          etiqueta="Módulos Operativos"
+          valor="13 Módulos (M1–M13)"
+          detalle="Suite completa CRM + Inventario + Ventas · v1.0.0"
         />
       </div>
 
