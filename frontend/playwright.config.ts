@@ -12,7 +12,7 @@ export default defineConfig({
   expect: {
     timeout: 15_000,
   },
-  reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list',
+  reporter: process.env['CI'] ? [['list'], ['github']] : 'list',
   use: {
     baseURL,
     trace: 'on-first-retry',
