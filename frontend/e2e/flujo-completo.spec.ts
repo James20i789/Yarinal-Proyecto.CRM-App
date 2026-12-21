@@ -250,7 +250,8 @@ test.describe('Flujo E2E completo de negocio (M1 a M12)', () => {
       await request.get('/api/v1/inventario/almacenes', { headers: authHeaders }),
       'listado de almacenes'
     );
-    const almacenId = almacenes[0]?.id;
+    const almacenPrincipal = almacenes.find((a) => a.codigo === 'ALM-PRI') ?? almacenes[0];
+    const almacenId = almacenPrincipal?.id;
     expect(almacenId).toBeTruthy();
 
     // 5. Crear cotizacion (M9), enviarla, aceptarla y convertirla a pedido
