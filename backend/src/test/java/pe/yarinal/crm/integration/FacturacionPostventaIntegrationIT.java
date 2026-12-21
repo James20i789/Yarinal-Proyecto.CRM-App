@@ -139,6 +139,21 @@ class FacturacionPostventaIntegrationIT {
         assertThat(fac1.saldo()).isEqualByComparingTo("590.00");
         assertThat(fac1.estado()).isEqualTo(EstadoFactura.EMITIDA);
 
+        // Verificar listados sin N+1 (@EntityGraph) sobre MySQL 8.4 real
+        ResponseEntity<List<FacturaResponse>> listadoFacturas = restTemplate.exchange(
+                "/api/v1/facturacion/facturas", HttpMethod.GET, new HttpEntity<>(headersAdmin),
+                new ParameterizedTypeReference<>() {}
+        );
+        assertThat(listadoFacturas.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(listadoFacturas.getBody()).anyMatch(f -> f.id().equals(fac1.id()) && !f.lineas().isEmpty());
+
+        ResponseEntity<List<PedidoResponse>> listadoPedidos = restTemplate.exchange(
+                "/api/v1/ventas/pedidos", HttpMethod.GET, new HttpEntity<>(headersAdmin),
+                new ParameterizedTypeReference<>() {}
+        );
+        assertThat(listadoPedidos.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(listadoPedidos.getBody()).anyMatch(p -> p.id().equals(pedido1.id()) && !p.lineas().isEmpty());
+
         // 5. Pago parcial TRANSFERENCIA S/ 150.00 -> PAGADA_PARCIAL (saldo 440.00) + Nota de Credito S/ 40.00 -> saldo 400.00
         PagoResponse pagoParcial = restTemplate.exchange(
                 "/api/v1/facturacion/facturas/" + fac1.id() + "/pagos", HttpMethod.POST,
