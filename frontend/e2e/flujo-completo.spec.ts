@@ -164,7 +164,7 @@ test.describe('Flujo E2E completo de negocio (M1 a M12)', () => {
     // Verificar en UI que el lead importado aparece en la bandeja M1
     await page.locator('a[href="/leads"]').first().click();
     await expect(page).toHaveURL(/\/leads/);
-    await expect(page.getByText(emailLead)).toBeVisible();
+    await expect(page.getByText(emailLead).first()).toBeVisible();
 
     // 3. Calificar (NUEVO -> CONTACTADO -> CALIFICADO) y convertir lead atomicamente a Contacto + Empresa
     await leerJsonOk(
@@ -207,6 +207,7 @@ test.describe('Flujo E2E completo de negocio (M1 a M12)', () => {
     const primeraEtapaId = kanban.columnas[0]?.etapa.id;
     expect(primeraEtapaId).toBeTruthy();
 
+    const vigencia = new Date(Date.now() + 15 * 24 * 3600 * 1000).toISOString().slice(0, 10);
     const nombreOportunidad = `Proyecto Hardware POS E2E ${sufijo}`;
     const oportunidad = await leerJsonOk<OportunidadResponse>(
       await request.post('/api/v1/oportunidades', {
@@ -220,6 +221,7 @@ test.describe('Flujo E2E completo de negocio (M1 a M12)', () => {
           leadOrigenId: leadId,
           monto: 1500.0,
           moneda: 'PEN',
+          fechaCierreEsp: vigencia,
           notas: 'Oportunidad creada en prueba E2E Playwright',
         },
       }),
@@ -229,7 +231,7 @@ test.describe('Flujo E2E completo de negocio (M1 a M12)', () => {
 
     await page.locator('a[href="/pipeline"]').first().click();
     await expect(page).toHaveURL(/\/pipeline/);
-    await expect(page.getByText(nombreOportunidad)).toBeVisible();
+    await expect(page.getByText(nombreOportunidad).first()).toBeVisible();
 
     // Localizar variante almacenable con stock semilla (POS-LEC-2D-USB) y almacen principal
     const productos = await leerJsonOk<ProductoPageResponse>(
@@ -252,7 +254,6 @@ test.describe('Flujo E2E completo de negocio (M1 a M12)', () => {
     expect(almacenId).toBeTruthy();
 
     // 5. Crear cotizacion (M9), enviarla, aceptarla y convertirla a pedido
-    const vigencia = new Date(Date.now() + 15 * 24 * 3600 * 1000).toISOString().slice(0, 10);
     const cotizacion = await leerJsonOk<CotizacionResponse>(
       await request.post('/api/v1/ventas/cotizaciones', {
         headers: authHeaders,
@@ -329,7 +330,7 @@ test.describe('Flujo E2E completo de negocio (M1 a M12)', () => {
 
     await page.locator('a[href="/ventas"]').first().click();
     await expect(page).toHaveURL(/\/ventas/);
-    await expect(page.getByText(pedido.codigoDocumento)).toBeVisible();
+    await expect(page.getByText(pedido.codigoDocumento).first()).toBeVisible();
 
     // 8. Emitir comprobante interno (M10) desde el pedido entregado
     const factura = await leerJsonOk<FacturaResponse>(
@@ -366,7 +367,7 @@ test.describe('Flujo E2E completo de negocio (M1 a M12)', () => {
 
     await page.locator('a[href="/facturacion"]').first().click();
     await expect(page).toHaveURL(/\/facturacion/);
-    await expect(page.getByText(factura.codigoDocumento)).toBeVisible();
+    await expect(page.getByText(factura.codigoDocumento).first()).toBeVisible();
 
     // 10. Verificar reportes SQL (M12) reflejando las operaciones del flujo completo
     const comercial = await leerJsonOk<DashboardComercialResponse>(
