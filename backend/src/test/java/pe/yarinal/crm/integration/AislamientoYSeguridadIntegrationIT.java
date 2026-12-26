@@ -222,7 +222,7 @@ class AislamientoYSeguridadIntegrationIT {
                 .isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(restTemplate.exchange("/api/v1/tareas/" + tareaA.id(), HttpMethod.GET, new HttpEntity<>(headersB), ProblemDetail.class).getStatusCode())
                 .isEqualTo(HttpStatus.FORBIDDEN);
-        assertThat(restTemplate.exchange("/api/v1/tareas/" + tareaA.id() + "/completar", HttpMethod.POST,
+        assertThat(restTemplate.exchange("/api/v1/tareas/" + tareaA.id() + "/completar", HttpMethod.PATCH,
                 new HttpEntity<>(new CompletarTareaRequest("Intento B"), headersB), ProblemDetail.class).getStatusCode())
                 .isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(restTemplate.exchange("/api/v1/tareas/mis-tareas-hoy?responsableId=" + vendA.id(), HttpMethod.GET, new HttpEntity<>(headersB), ProblemDetail.class).getStatusCode())
