@@ -39,6 +39,8 @@ import pe.yarinal.crm.dto.crm.request.EmailContactoItemRequest;
 import pe.yarinal.crm.dto.crm.request.EmpresaRequest;
 import pe.yarinal.crm.dto.crm.response.ContactoResponse;
 import pe.yarinal.crm.dto.crm.response.EmpresaResponse;
+import pe.yarinal.crm.dto.facturacion.FacturacionDtos.EmitirFacturaRequest;
+import pe.yarinal.crm.dto.facturacion.FacturacionDtos.FacturaResponse;
 import pe.yarinal.crm.dto.filtro.CondicionFiltroDto;
 import pe.yarinal.crm.dto.filtro.FiltroRequest;
 import pe.yarinal.crm.dto.filtro.GrupoCondicionDto;
@@ -50,6 +52,8 @@ import pe.yarinal.crm.dto.pipeline.request.FiltroOportunidadRequest;
 import pe.yarinal.crm.dto.pipeline.request.OportunidadRequest;
 import pe.yarinal.crm.dto.pipeline.response.OportunidadResponse;
 import pe.yarinal.crm.dto.pipeline.response.TableroKanbanResponse;
+import pe.yarinal.crm.dto.postventa.PostventaDtos.TicketRequest;
+import pe.yarinal.crm.dto.postventa.PostventaDtos.TicketResponse;
 import pe.yarinal.crm.dto.tarea.request.CompletarTareaRequest;
 import pe.yarinal.crm.dto.tarea.request.FiltroTareaRequest;
 import pe.yarinal.crm.dto.tarea.request.TareaRequest;
@@ -66,6 +70,7 @@ import pe.yarinal.crm.entity.enums.FuenteLead;
 import pe.yarinal.crm.entity.enums.OperadorFiltro;
 import pe.yarinal.crm.entity.enums.OperadorLogicoFiltro;
 import pe.yarinal.crm.entity.enums.PrioridadTarea;
+import pe.yarinal.crm.entity.enums.PrioridadTicket;
 import pe.yarinal.crm.entity.enums.TamanoEmpresa;
 import pe.yarinal.crm.entity.enums.TipoTarea;
 
@@ -208,7 +213,73 @@ class AislamientoYSeguridadIntegrationIT {
                 PedidoResponse.class
         ).getBody();
 
+        // Confirmar pedido de A, emitir factura (admin) y crear ticket de A (SEC-01 y SEC-03)
+        assertThat(restTemplate.exchange(
+                "/api/v1/ventas/pedidos/" + pedA.id() + "/confirmar", HttpMethod.PATCH,
+                new HttpEntity<>(headersA), PedidoResponse.class
+        ).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        FacturaResponse facA = restTemplate.exchange(
+                "/api/v1/facturacion/facturas", HttpMethod.POST,
+                new HttpEntity<>(new EmitirFacturaRequest(
+                        pedA.id(), LocalDate.now(), LocalDate.now().plusDays(15), "Factura privada A", null
+                ), admin),
+                FacturaResponse.class
+        ).getBody();
+
+        TicketResponse ticketA = restTemplate.exchange(
+                "/api/v1/postventa/tickets", HttpMethod.POST,
+                new HttpEntity<>(new TicketRequest(
+                        "Ticket privado cartera A", "Incidente confidencial", "SOPORTE",
+                        PrioridadTicket.ALTA, contactoA.id(), empresaA.id(), pedA.id(), null
+                ), headersA),
+                TicketResponse.class
+        ).getBody();
+
         // === PRUEBAS CRUZADAS DE ACCESO DIRECTO POR ID: VENDEDOR B -> RECURSOS DE VENDEDOR A ===
+        assertThat(restTemplate.exchange("/api/v1/facturacion/facturas/" + facA.id(), HttpMethod.GET, new HttpEntity<>(headersB), ProblemDetail.class).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(restTemplate.exchange("/api/v1/facturacion/facturas/" + facA.id() + "/pagos", HttpMethod.GET, new HttpEntity<>(headersB), ProblemDetail.class).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(restTemplate.exchange("/api/v1/postventa/tickets/" + ticketA.id(), HttpMethod.GET, new HttpEntity<>(headersB), ProblemDetail.class).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN);
+
+        // === PRUEBAS DE ASOCIACION CRUZADA (SEC-02 y SEC-03): VENDEDOR B intentando vincular recursos de A ===
+        assertThat(restTemplate.exchange("/api/v1/oportunidades", HttpMethod.POST,
+                new HttpEntity<>(new OportunidadRequest(
+                        "Op intrusa B", kanbanA.pipelineId(), etapa1Id,
+                        contactoA.id(), null, null, new BigDecimal("500.00"),
+                        "PEN", null, LocalDate.now().plusDays(5), null, null, null
+                ), headersB), ProblemDetail.class).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(restTemplate.exchange("/api/v1/tareas", HttpMethod.POST,
+                new HttpEntity<>(new TareaRequest(
+                        "Tarea intrusa B", null, TipoTarea.LLAMADA, PrioridadTarea.MEDIA,
+                        Instant.now().plus(2, ChronoUnit.HOURS), null, null, null,
+                        contactoA.id(), null, null, vendB.id()
+                ), headersB), ProblemDetail.class).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(restTemplate.exchange("/api/v1/ventas/cotizaciones", HttpMethod.POST,
+                new HttpEntity<>(new CotizacionRequest(
+                        contactoA.id(), null, null, null, "PEN",
+                        LocalDate.now().plusDays(10), BigDecimal.ZERO, "Intento B",
+                        List.of(new LineaVentaInput(varianteId, BigDecimal.ONE, null, BigDecimal.ZERO))
+                ), headersB), ProblemDetail.class).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(restTemplate.exchange("/api/v1/postventa/tickets", HttpMethod.POST,
+                new HttpEntity<>(new TicketRequest(
+                        "Ticket intruso B", "No permitido", "SOPORTE",
+                        PrioridadTicket.MEDIA, contactoA.id(), null, null, null
+                ), headersB), ProblemDetail.class).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+
+        List<FacturaResponse> facsB = restTemplate.exchange(
+                "/api/v1/facturacion/facturas", HttpMethod.GET, new HttpEntity<>(headersB),
+                new ParameterizedTypeReference<List<FacturaResponse>>() {}
+        ).getBody();
+        assertThat(facsB).noneMatch(f -> f.id().equals(facA.id()));
+
+        List<TicketResponse> tktsB = restTemplate.exchange(
+                "/api/v1/postventa/tickets", HttpMethod.GET, new HttpEntity<>(headersB),
+                new ParameterizedTypeReference<List<TicketResponse>>() {}
+        ).getBody();
+        assertThat(tktsB).noneMatch(t -> t.id().equals(ticketA.id()));
         assertThat(restTemplate.exchange("/api/v1/leads/" + leadA.id(), HttpMethod.GET, new HttpEntity<>(headersB), ProblemDetail.class).getStatusCode())
                 .isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(restTemplate.exchange("/api/v1/leads/" + leadA.id() + "/estado", HttpMethod.PATCH,
