@@ -266,12 +266,20 @@ public class VentaService {
         pedido.setObservaciones(NormalizacionCrmUtils.limpiarOpcional(req.observaciones()));
 
         if (req.contactoId() != null) {
-            pedido.setContacto(contactoRepository.findById(req.contactoId())
-                    .orElseThrow(() -> new RecursoNoEncontradoException("No existe el contacto " + req.contactoId() + ".")));
+            Contacto c = contactoRepository.findById(req.contactoId())
+                    .orElseThrow(() -> new RecursoNoEncontradoException("No existe el contacto " + req.contactoId() + "."));
+            NormalizacionCrmUtils.verificarAccesoPropietario(
+                    c.getPropietario() != null ? c.getPropietario().getId() : null
+            );
+            pedido.setContacto(c);
         }
         if (req.empresaId() != null) {
-            pedido.setEmpresa(empresaRepository.findById(req.empresaId())
-                    .orElseThrow(() -> new RecursoNoEncontradoException("No existe la empresa " + req.empresaId() + ".")));
+            Empresa e = empresaRepository.findById(req.empresaId())
+                    .orElseThrow(() -> new RecursoNoEncontradoException("No existe la empresa " + req.empresaId() + "."));
+            NormalizacionCrmUtils.verificarAccesoPropietario(
+                    e.getPropietario() != null ? e.getPropietario().getId() : null
+            );
+            pedido.setEmpresa(e);
         }
 
         List<PedidoLinea> lineas = new ArrayList<>();
@@ -576,16 +584,25 @@ public class VentaService {
         if (req.contactoId() != null) {
             Contacto c = contactoRepository.findById(req.contactoId())
                     .orElseThrow(() -> new RecursoNoEncontradoException("No existe el contacto " + req.contactoId() + "."));
+            NormalizacionCrmUtils.verificarAccesoPropietario(
+                    c.getPropietario() != null ? c.getPropietario().getId() : null
+            );
             cot.setContacto(c);
         }
         if (req.empresaId() != null) {
             Empresa e = empresaRepository.findById(req.empresaId())
                     .orElseThrow(() -> new RecursoNoEncontradoException("No existe la empresa " + req.empresaId() + "."));
+            NormalizacionCrmUtils.verificarAccesoPropietario(
+                    e.getPropietario() != null ? e.getPropietario().getId() : null
+            );
             cot.setEmpresa(e);
         }
         if (req.oportunidadId() != null) {
             Oportunidad op = oportunidadRepository.findById(req.oportunidadId())
                     .orElseThrow(() -> new RecursoNoEncontradoException("No existe la oportunidad " + req.oportunidadId() + "."));
+            NormalizacionCrmUtils.verificarAccesoPropietario(
+                    op.getPropietario() != null ? op.getPropietario().getId() : null
+            );
             cot.setOportunidad(op);
         }
         if (req.listaPrecioId() != null) {

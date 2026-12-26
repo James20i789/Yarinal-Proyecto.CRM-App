@@ -7,6 +7,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.yarinal.crm.dto.postventa.PostventaDtos.*;
@@ -92,16 +93,24 @@ public class PostventaService {
 
     @Transactional(readOnly = true)
     public List<TicketResponse> listarTickets(EstadoTicket estado) {
+        Long restringido = NormalizacionCrmUtils.obtenerPropietarioRestringidoActual();
         List<Ticket> lista = estado != null
                 ? ticketRepository.findByEstadoOrderByLimiteResolucionAsc(estado)
                 : ticketRepository.findAllByOrderByFechaCreacionDescIdDesc();
-        return lista.stream().map(this::toTicketResponse).toList();
+        return lista.stream()
+                .filter(t -> restringido == null || perteneceACarteraVendedor(t, restringido))
+                .map(this::toTicketResponse)
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public TicketResponse obtenerTicket(Long id) {
         Ticket t = ticketRepository.findDetalleById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el ticket con id " + id + "."));
+        Long restringido = NormalizacionCrmUtils.obtenerPropietarioRestringidoActual();
+        if (restringido != null && !perteneceACarteraVendedor(t, restringido)) {
+            throw new AccessDeniedException("Solo puede acceder a tickets vinculados a su propia cartera.");
+        }
         return toTicketResponse(t);
     }
 
@@ -133,6 +142,9 @@ public class PostventaService {
         if (req.pedidoId() != null) {
             Pedido p = pedidoRepository.findDetalleById(req.pedidoId())
                     .orElseThrow(() -> new RecursoNoEncontradoException("No existe el pedido con id " + req.pedidoId() + "."));
+            NormalizacionCrmUtils.verificarAccesoPropietario(
+                    p.getPropietario() != null ? p.getPropietario().getId() : null
+            );
             t.setPedido(p);
             if (req.contactoId() == null && p.getContacto() != null) {
                 t.setContacto(p.getContacto());
@@ -145,11 +157,17 @@ public class PostventaService {
         if (req.contactoId() != null) {
             Contacto c = contactoRepository.findById(req.contactoId())
                     .orElseThrow(() -> new RecursoNoEncontradoException("No existe el contacto con id " + req.contactoId() + "."));
+            NormalizacionCrmUtils.verificarAccesoPropietario(
+                    c.getPropietario() != null ? c.getPropietario().getId() : null
+            );
             t.setContacto(c);
         }
         if (req.empresaId() != null) {
             Empresa e = empresaRepository.findById(req.empresaId())
                     .orElseThrow(() -> new RecursoNoEncontradoException("No existe la empresa con id " + req.empresaId() + "."));
+            NormalizacionCrmUtils.verificarAccesoPropietario(
+                    e.getPropietario() != null ? e.getPropietario().getId() : null
+            );
             t.setEmpresa(e);
         }
 
@@ -193,6 +211,10 @@ public class PostventaService {
     public TicketResponse actualizarTicket(Long id, TicketRequest req) {
         Ticket t = ticketRepository.findDetalleById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el ticket con id " + id + "."));
+        Long restringido = NormalizacionCrmUtils.obtenerPropietarioRestringidoActual();
+        if (restringido != null && !perteneceACarteraVendedor(t, restringido)) {
+            throw new AccessDeniedException("Solo puede modificar tickets vinculados a su propia cartera.");
+        }
         if (t.getEstado() == EstadoTicket.CERRADO) {
             throw new ConflictoNegocioException("No se puede modificar un ticket cerrado.");
         }
@@ -215,6 +237,10 @@ public class PostventaService {
     public TicketResponse cambiarEstado(Long id, CambioEstadoTicketRequest req) {
         Ticket t = ticketRepository.findDetalleById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el ticket con id " + id + "."));
+        Long restringido = NormalizacionCrmUtils.obtenerPropietarioRestringidoActual();
+        if (restringido != null && !perteneceACarteraVendedor(t, restringido)) {
+            throw new AccessDeniedException("Solo puede cambiar estado de tickets vinculados a su propia cartera.");
+        }
 
         EstadoTicket actual = t.getEstado();
         EstadoTicket destino = req.estado();
@@ -285,6 +311,25 @@ public class PostventaService {
         );
 
         return obtenerTicket(t.getId());
+    }
+
+    private boolean perteneceACarteraVendedor(Ticket t, Long vendedorId) {
+        if (t == null || vendedorId == null) {
+            return false;
+        }
+        if (t.getPedido() != null && t.getPedido().getPropietario() != null
+                && vendedorId.equals(t.getPedido().getPropietario().getId())) {
+            return true;
+        }
+        if (t.getContacto() != null && t.getContacto().getPropietario() != null
+                && vendedorId.equals(t.getContacto().getPropietario().getId())) {
+            return true;
+        }
+        if (t.getEmpresa() != null && t.getEmpresa().getPropietario() != null
+                && vendedorId.equals(t.getEmpresa().getPropietario().getId())) {
+            return true;
+        }
+        return t.getResponsable() != null && vendedorId.equals(t.getResponsable().getId());
     }
 
     private Instant ahoraMicros() {

@@ -13,17 +13,17 @@ import pe.yarinal.crm.entity.facturacion.Factura;
 
 public interface FacturaRepository extends JpaRepository<Factura, Long> {
 
-    @EntityGraph(attributePaths = {"pedido", "pedido.almacen", "contacto", "empresa", "lineas", "lineas.variante", "lineas.pedidoLinea"})
+    @EntityGraph(attributePaths = {"pedido", "pedido.almacen", "pedido.propietario", "contacto", "empresa", "lineas", "lineas.variante", "lineas.pedidoLinea"})
     Optional<Factura> findDetalleById(Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT f FROM Factura f JOIN FETCH f.pedido p JOIN FETCH p.almacen WHERE f.id = :id")
     Optional<Factura> bloquearPorId(@Param("id") Long id);
 
-    @EntityGraph(attributePaths = {"pedido", "pedido.almacen", "contacto", "empresa", "lineas", "lineas.variante", "lineas.pedidoLinea"})
+    @EntityGraph(attributePaths = {"pedido", "pedido.almacen", "pedido.propietario", "contacto", "empresa", "lineas", "lineas.variante", "lineas.pedidoLinea"})
     List<Factura> findAllByOrderByFechaCreacionDescIdDesc();
 
-    @EntityGraph(attributePaths = {"pedido", "contacto", "empresa"})
+    @EntityGraph(attributePaths = {"pedido", "pedido.propietario", "contacto", "empresa"})
     List<Factura> findByEstadoInAndSaldoGreaterThanOrderByFechaVencimientoAsc(
             List<EstadoFactura> estados,
             java.math.BigDecimal saldoMin

@@ -656,6 +656,9 @@ public class OportunidadService {
         if (req.contactoId() != null) {
             Contacto c = contactoRepository.findById(req.contactoId())
                     .orElseThrow(() -> new RecursoNoEncontradoException("No existe el contacto con id " + req.contactoId() + "."));
+            NormalizacionCrmUtils.verificarAccesoPropietario(
+                    c.getPropietario() != null ? c.getPropietario().getId() : null
+            );
             op.setContacto(c);
         } else {
             op.setContacto(null);
@@ -664,6 +667,9 @@ public class OportunidadService {
         if (req.empresaId() != null) {
             Empresa e = empresaRepository.findById(req.empresaId())
                     .orElseThrow(() -> new RecursoNoEncontradoException("No existe la empresa con id " + req.empresaId() + "."));
+            NormalizacionCrmUtils.verificarAccesoPropietario(
+                    e.getPropietario() != null ? e.getPropietario().getId() : null
+            );
             op.setEmpresa(e);
         } else {
             op.setEmpresa(null);
@@ -672,6 +678,9 @@ public class OportunidadService {
         if (req.leadOrigenId() != null) {
             LeadProspecto l = leadRepository.findById(req.leadOrigenId())
                     .orElseThrow(() -> new RecursoNoEncontradoException("No existe el lead con id " + req.leadOrigenId() + "."));
+            NormalizacionCrmUtils.verificarAccesoPropietario(
+                    l.getPropietario() != null ? l.getPropietario().getId() : null
+            );
             op.setLeadOrigen(l);
         } else {
             op.setLeadOrigen(null);

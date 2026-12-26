@@ -209,12 +209,14 @@ public class TareaService {
         t.setFechaVencimiento(req.fechaVencimiento());
         t.setRecordatorioEn(req.recordatorioEn());
 
-        // Responsable: explicito o usuario autenticado
+        // Responsable: explicito o usuario autenticado (restringido a propia cartera para VENDEDOR)
         Long respId = req.responsableId();
         if (respId == null) {
             respId = SecurityUtils.obtenerPrincipalActual()
                     .map(UsuarioPrincipal::id)
                     .orElseThrow(() -> new SolicitudInvalidaException("Debe indicar el responsable de la tarea."));
+        } else {
+            NormalizacionCrmUtils.verificarAccesoPropietario(respId);
         }
         final Long respIdFinal = respId;
         Usuario responsable = usuarioRepository.findById(respIdFinal)
@@ -234,18 +236,33 @@ public class TareaService {
                 throw new SolicitudInvalidaException("Debe indicar entidadId cuando se especifica entidadTipo.");
             }
             switch (req.entidadTipo()) {
-                case CONTACTO -> contacto = contactoRepository.findById(req.entidadId())
-                        .orElseThrow(() -> new RecursoNoEncontradoException("No existe el contacto con id " + req.entidadId() + "."));
-                case EMPRESA -> empresa = empresaRepository.findById(req.entidadId())
-                        .orElseThrow(() -> new RecursoNoEncontradoException("No existe la empresa con id " + req.entidadId() + "."));
+                case CONTACTO -> {
+                    contacto = contactoRepository.findById(req.entidadId())
+                            .orElseThrow(() -> new RecursoNoEncontradoException("No existe el contacto con id " + req.entidadId() + "."));
+                    NormalizacionCrmUtils.verificarAccesoPropietario(
+                            contacto.getPropietario() != null ? contacto.getPropietario().getId() : null
+                    );
+                }
+                case EMPRESA -> {
+                    empresa = empresaRepository.findById(req.entidadId())
+                            .orElseThrow(() -> new RecursoNoEncontradoException("No existe la empresa con id " + req.entidadId() + "."));
+                    NormalizacionCrmUtils.verificarAccesoPropietario(
+                            empresa.getPropietario() != null ? empresa.getPropietario().getId() : null
+                    );
+                }
                 case LEAD -> {
-                    if (!leadRepository.existsById(req.entidadId())) {
-                        throw new RecursoNoEncontradoException("No existe el lead con id " + req.entidadId() + ".");
-                    }
+                    var lead = leadRepository.findById(req.entidadId())
+                            .orElseThrow(() -> new RecursoNoEncontradoException("No existe el lead con id " + req.entidadId() + "."));
+                    NormalizacionCrmUtils.verificarAccesoPropietario(
+                            lead.getPropietario() != null ? lead.getPropietario().getId() : null
+                    );
                 }
                 case OPORTUNIDAD -> {
                     oportunidad = oportunidadRepository.findDetalleById(req.entidadId())
                             .orElseThrow(() -> new RecursoNoEncontradoException("No existe la oportunidad con id " + req.entidadId() + "."));
+                    NormalizacionCrmUtils.verificarAccesoPropietario(
+                            oportunidad.getPropietario() != null ? oportunidad.getPropietario().getId() : null
+                    );
                     contacto = oportunidad.getContacto();
                     empresa = oportunidad.getEmpresa();
                 }
@@ -258,6 +275,9 @@ public class TareaService {
         if (req.oportunidadId() != null && oportunidad == null) {
             oportunidad = oportunidadRepository.findDetalleById(req.oportunidadId())
                     .orElseThrow(() -> new RecursoNoEncontradoException("No existe la oportunidad con id " + req.oportunidadId() + "."));
+            NormalizacionCrmUtils.verificarAccesoPropietario(
+                    oportunidad.getPropietario() != null ? oportunidad.getPropietario().getId() : null
+            );
             if (contacto == null) {
                 contacto = oportunidad.getContacto();
             }
@@ -272,10 +292,16 @@ public class TareaService {
         if (req.contactoId() != null && contacto == null) {
             contacto = contactoRepository.findById(req.contactoId())
                     .orElseThrow(() -> new RecursoNoEncontradoException("No existe el contacto con id " + req.contactoId() + "."));
+            NormalizacionCrmUtils.verificarAccesoPropietario(
+                    contacto.getPropietario() != null ? contacto.getPropietario().getId() : null
+            );
         }
         if (req.empresaId() != null && empresa == null) {
             empresa = empresaRepository.findById(req.empresaId())
                     .orElseThrow(() -> new RecursoNoEncontradoException("No existe la empresa con id " + req.empresaId() + "."));
+            NormalizacionCrmUtils.verificarAccesoPropietario(
+                    empresa.getPropietario() != null ? empresa.getPropietario().getId() : null
+            );
         }
 
         t.setContacto(contacto);

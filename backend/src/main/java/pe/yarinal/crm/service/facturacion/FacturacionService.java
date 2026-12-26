@@ -81,7 +81,9 @@ public class FacturacionService {
 
     @Transactional(readOnly = true)
     public List<FacturaResponse> listarFacturas() {
+        Long restringido = NormalizacionCrmUtils.obtenerPropietarioRestringidoActual();
         return facturaRepository.findAllByOrderByFechaCreacionDescIdDesc().stream()
+                .filter(f -> restringido == null || restringido.equals(obtenerPropietarioFacturaId(f)))
                 .map(this::toFacturaResponse)
                 .toList();
     }
@@ -90,6 +92,7 @@ public class FacturacionService {
     public FacturaResponse obtenerFactura(Long id) {
         Factura f = facturaRepository.findDetalleById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe la factura con id " + id + "."));
+        NormalizacionCrmUtils.verificarAccesoPropietario(obtenerPropietarioFacturaId(f));
         return toFacturaResponse(f);
     }
 
@@ -97,6 +100,9 @@ public class FacturacionService {
     public FacturaResponse emitirDesdePedido(EmitirFacturaRequest req) {
         Pedido pedido = pedidoRepository.findDetalleById(req.pedidoId())
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el pedido con id " + req.pedidoId() + "."));
+        NormalizacionCrmUtils.verificarAccesoPropietario(
+                pedido.getPropietario() != null ? pedido.getPropietario().getId() : null
+        );
 
         if (pedido.getEstado() == EstadoPedido.BORRADOR || pedido.getEstado() == EstadoPedido.CANCELADO) {
             throw new ConflictoNegocioException(
@@ -226,8 +232,9 @@ public class FacturacionService {
 
     @Transactional(readOnly = true)
     public List<PagoResponse> listarPagosFactura(Long facturaId) {
-        Factura f = facturaRepository.findById(facturaId)
+        Factura f = facturaRepository.findDetalleById(facturaId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe la factura con id " + facturaId + "."));
+        NormalizacionCrmUtils.verificarAccesoPropietario(obtenerPropietarioFacturaId(f));
         return pagoRepository.findByFacturaIdOrderByFechaPagoDescIdDesc(facturaId).stream()
                 .map(p -> toPagoResponse(p, f))
                 .toList();
@@ -338,8 +345,9 @@ public class FacturacionService {
 
     @Transactional(readOnly = true)
     public List<NotaCreditoResponse> listarNotasCreditoFactura(Long facturaId) {
-        Factura f = facturaRepository.findById(facturaId)
+        Factura f = facturaRepository.findDetalleById(facturaId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe la factura con id " + facturaId + "."));
+        NormalizacionCrmUtils.verificarAccesoPropietario(obtenerPropietarioFacturaId(f));
         return notaCreditoRepository.findByFacturaIdOrderByFechaEmisionDescIdDesc(facturaId).stream()
                 .map(nc -> toNotaCreditoResponse(nc, f))
                 .toList();
@@ -513,10 +521,13 @@ public class FacturacionService {
     @Transactional(readOnly = true)
     public AntiguedadSaldosResponse obtenerAntiguedadSaldos(LocalDate fechaCorteOpcional) {
         LocalDate fechaCorte = fechaCorteOpcional != null ? fechaCorteOpcional : LocalDate.now();
+        Long restringido = NormalizacionCrmUtils.obtenerPropietarioRestringidoActual();
         List<Factura> abiertas = facturaRepository.findByEstadoInAndSaldoGreaterThanOrderByFechaVencimientoAsc(
                 List.of(EstadoFactura.EMITIDA, EstadoFactura.PAGADA_PARCIAL, EstadoFactura.VENCIDA),
                 BigDecimal.ZERO
-        );
+        ).stream()
+                .filter(f -> restringido == null || restringido.equals(obtenerPropietarioFacturaId(f)))
+                .toList();
 
         BigDecimal total = CERO_MONEDA;
         BigDecimal tramo0a30 = CERO_MONEDA;
@@ -656,6 +667,13 @@ public class FacturacionService {
                 p.getFechaPago(),
                 dets
         );
+    }
+
+    private Long obtenerPropietarioFacturaId(Factura f) {
+        if (f == null || f.getPedido() == null || f.getPedido().getPropietario() == null) {
+            return null;
+        }
+        return f.getPedido().getPropietario().getId();
     }
 
     private NotaCreditoResponse toNotaCreditoResponse(NotaCredito nc, Factura f) {

@@ -9,12 +9,12 @@ import pe.yarinal.crm.entity.postventa.Ticket;
 
 public interface TicketRepository extends JpaRepository<Ticket, Long> {
 
-    @EntityGraph(attributePaths = {"contacto", "empresa", "pedido", "responsable"})
+    @EntityGraph(attributePaths = {"contacto", "contacto.propietario", "empresa", "empresa.propietario", "pedido", "pedido.propietario", "responsable"})
     Optional<Ticket> findDetalleById(Long id);
 
-    @EntityGraph(attributePaths = {"contacto", "empresa", "pedido", "responsable"})
+    @EntityGraph(attributePaths = {"contacto", "contacto.propietario", "empresa", "empresa.propietario", "pedido", "pedido.propietario", "responsable"})
     List<Ticket> findAllByOrderByFechaCreacionDescIdDesc();
 
-    @EntityGraph(attributePaths = {"contacto", "empresa", "pedido", "responsable"})
+    @EntityGraph(attributePaths = {"contacto", "contacto.propietario", "empresa", "empresa.propietario", "pedido", "pedido.propietario", "responsable"})
     List<Ticket> findByEstadoOrderByLimiteResolucionAsc(EstadoTicket estado);
 }
