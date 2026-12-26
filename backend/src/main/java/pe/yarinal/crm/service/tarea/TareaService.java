@@ -100,6 +100,7 @@ public class TareaService {
         UsuarioPrincipal actual = SecurityUtils.obtenerPrincipalActual()
                 .orElseThrow(() -> new SolicitudInvalidaException("No hay usuario autenticado."));
         Long respId = responsableIdOpcional != null ? responsableIdOpcional : actual.id();
+        NormalizacionCrmUtils.verificarAccesoPropietario(respId);
         Usuario responsable = usuarioRepository.findById(respId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el usuario con id " + respId + "."));
 
@@ -320,8 +321,12 @@ public class TareaService {
     }
 
     private Tarea buscarEntidadDetalle(Long id) {
-        return tareaRepository.findDetalleById(id)
+        Tarea tarea = tareaRepository.findDetalleById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe la tarea con id " + id + "."));
+        NormalizacionCrmUtils.verificarAccesoPropietario(
+                tarea.getResponsable() != null ? tarea.getResponsable().getId() : null
+        );
+        return tarea;
     }
 
     private Specification<Tarea> construirSpecification(FiltroTareaRequest f, Instant ahora) {
@@ -334,7 +339,10 @@ public class TareaService {
                 String patron = "%" + f.q().trim().toLowerCase() + "%";
                 preds.add(cb.like(cb.lower(root.get("titulo")), patron));
             }
-            if (f.responsableId() != null) {
+            Long responsableRestringido = NormalizacionCrmUtils.obtenerPropietarioRestringidoActual();
+            if (responsableRestringido != null) {
+                preds.add(cb.equal(root.get("responsable").get("id"), responsableRestringido));
+            } else if (f.responsableId() != null) {
                 preds.add(cb.equal(root.get("responsable").get("id"), f.responsableId()));
             }
             if (f.estado() != null) {

@@ -108,7 +108,10 @@ public class VentaService {
 
     @Transactional(readOnly = true)
     public List<CotizacionResponse> listarCotizaciones() {
+        Long restringido = NormalizacionCrmUtils.obtenerPropietarioRestringidoActual();
         return cotizacionRepository.findAllByOrderByFechaCreacionDescIdDesc().stream()
+                .filter(c -> restringido == null
+                        || (c.getPropietario() != null && restringido.equals(c.getPropietario().getId())))
                 .map(this::toCotizacionResponse)
                 .toList();
     }
@@ -117,6 +120,9 @@ public class VentaService {
     public CotizacionResponse obtenerCotizacion(Long id) {
         Cotizacion c = cotizacionRepository.findDetalleById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe la cotizacion con id " + id + "."));
+        NormalizacionCrmUtils.verificarAccesoPropietario(
+                c.getPropietario() != null ? c.getPropietario().getId() : null
+        );
         return toCotizacionResponse(c);
     }
 
@@ -130,6 +136,9 @@ public class VentaService {
     public CotizacionResponse crearNuevaVersionCotizacion(Long cotizacionOrigenId, CotizacionRequest req) {
         Cotizacion orig = cotizacionRepository.findDetalleById(cotizacionOrigenId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe la cotizacion con id " + cotizacionOrigenId + "."));
+        NormalizacionCrmUtils.verificarAccesoPropietario(
+                orig.getPropietario() != null ? orig.getPropietario().getId() : null
+        );
         int siguienteVer = cotizacionRepository.countBySerieAndNumero(orig.getSerie(), orig.getNumero()) + 1;
         String codigoBase = orig.getSerie() + "-" + String.format("%06d", orig.getNumero()) + "-v" + siguienteVer;
         return guardarCotizacionConVersion(orig.getSerie(), orig.getNumero(), siguienteVer, codigoBase, req);
@@ -139,6 +148,9 @@ public class VentaService {
     public CotizacionResponse cambiarEstadoCotizacion(Long id, EstadoCotizacion destino, String motivo) {
         Cotizacion c = cotizacionRepository.findDetalleById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe la cotizacion con id " + id + "."));
+        NormalizacionCrmUtils.verificarAccesoPropietario(
+                c.getPropietario() != null ? c.getPropietario().getId() : null
+        );
         EstadoCotizacion actual = c.getEstado();
         boolean valida = switch (actual) {
             case BORRADOR -> destino == EstadoCotizacion.ENVIADA || destino == EstadoCotizacion.VENCIDA;
@@ -163,6 +175,9 @@ public class VentaService {
     public PedidoResponse convertirCotizacionAPedido(Long cotizacionId, ConvertirCotizacionRequest req) {
         Cotizacion cot = cotizacionRepository.findDetalleById(cotizacionId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe la cotizacion con id " + cotizacionId + "."));
+        NormalizacionCrmUtils.verificarAccesoPropietario(
+                cot.getPropietario() != null ? cot.getPropietario().getId() : null
+        );
         if (cot.getEstado() != EstadoCotizacion.ACEPTADA) {
             throw new ConflictoNegocioException("Solo se pueden convertir a pedido las cotizaciones en estado ACEPTADA.");
         }
@@ -215,7 +230,10 @@ public class VentaService {
 
     @Transactional(readOnly = true)
     public List<PedidoResponse> listarPedidos() {
+        Long restringido = NormalizacionCrmUtils.obtenerPropietarioRestringidoActual();
         return pedidoRepository.findAllByOrderByFechaCreacionDescIdDesc().stream()
+                .filter(p -> restringido == null
+                        || (p.getPropietario() != null && restringido.equals(p.getPropietario().getId())))
                 .map(this::toPedidoResponse)
                 .toList();
     }
@@ -224,6 +242,9 @@ public class VentaService {
     public PedidoResponse obtenerPedido(Long id) {
         Pedido p = pedidoRepository.findDetalleById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el pedido con id " + id + "."));
+        NormalizacionCrmUtils.verificarAccesoPropietario(
+                p.getPropietario() != null ? p.getPropietario().getId() : null
+        );
         return toPedidoResponse(p);
     }
 
@@ -292,6 +313,9 @@ public class VentaService {
     public PedidoResponse confirmarPedido(Long pedidoId) {
         Pedido pedido = pedidoRepository.findDetalleById(pedidoId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el pedido con id " + pedidoId + "."));
+        NormalizacionCrmUtils.verificarAccesoPropietario(
+                pedido.getPropietario() != null ? pedido.getPropietario().getId() : null
+        );
         if (pedido.getEstado() != EstadoPedido.BORRADOR) {
             throw new ConflictoNegocioException("Solo se pueden confirmar pedidos en estado BORRADOR.");
         }
@@ -359,6 +383,9 @@ public class VentaService {
     public EntregaVentaResponse registrarEntrega(Long pedidoId, EntregaVentaRequest req) {
         Pedido pedido = pedidoRepository.findDetalleById(pedidoId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el pedido con id " + pedidoId + "."));
+        NormalizacionCrmUtils.verificarAccesoPropietario(
+                pedido.getPropietario() != null ? pedido.getPropietario().getId() : null
+        );
         if (pedido.getEstado() != EstadoPedido.CONFIRMADO
                 && pedido.getEstado() != EstadoPedido.EN_PREPARACION
                 && pedido.getEstado() != EstadoPedido.ENTREGADO_PARCIAL) {
@@ -485,6 +512,9 @@ public class VentaService {
     public PedidoResponse cancelarPedido(Long pedidoId, String motivo) {
         Pedido pedido = pedidoRepository.findDetalleById(pedidoId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el pedido con id " + pedidoId + "."));
+        NormalizacionCrmUtils.verificarAccesoPropietario(
+                pedido.getPropietario() != null ? pedido.getPropietario().getId() : null
+        );
         if (pedido.getEstado() != EstadoPedido.BORRADOR
                 && pedido.getEstado() != EstadoPedido.CONFIRMADO
                 && pedido.getEstado() != EstadoPedido.EN_PREPARACION) {
