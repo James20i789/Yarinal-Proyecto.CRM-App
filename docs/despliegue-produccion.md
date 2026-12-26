@@ -52,8 +52,8 @@ docker compose --env-file .env.prod -f docker-compose.prod.yml exec -T mysql \
 Probar la restauración en una base temporal de staging antes de considerar el backup válido.
 
 ## Fases 5 y 6 · Aislamiento entre usuarios y SQL Injection
-- Cobertura automatizada en [`AislamientoYSeguridadIntegrationIT.java`](../backend/src/test/java/pe/yarinal/crm/integration/AislamientoYSeguridadIntegrationIT.java) sobre MySQL 8.4 real:
-  - Aislamiento horizontal `VENDEDOR A` vs `VENDEDOR B` en M1 (Leads), M2 (Contactos/Empresas), M3 (Oportunidades/Kanban/CSV), M4 (Tareas/Mis tareas de hoy) y M9 (Cotizaciones/Pedidos).
+- Cobertura automatizada en [`AislamientoYSeguridadIntegrationIT.java`](../backend/src/test/java/pe/yarinal/crm/integration/AislamientoYSeguridadIntegrationIT.java) (MySQL 8.4 real) y [`AislamientoCarteraSecurityTest.java`](../backend/src/test/java/pe/yarinal/crm/service/AislamientoCarteraSecurityTest.java) (pruebas unitarias):
+  - Aislamiento horizontal `VENDEDOR A` vs `VENDEDOR B` en M1 (Leads), M2 (Contactos/Empresas), M3 (Oportunidades/Kanban/CSV), M4 (Tareas/Mis tareas de hoy), M9 (Cotizaciones/Pedidos), M10 (Facturas/Pagos/Notas de crédito/Antigüedad) y M11 (Tickets Postventa), incluyendo bloqueo de asociaciones cruzadas por ID.
   - Pruebas negativas de SQL Injection en `q`, `sort` (whitelist en `PaginacionUtils`), motor de filtros Nivel 3 (`MotorFiltroUniversal`), entradas sobredimensionadas y neutralización de CSV Formula Injection (`NormalizacionCrmUtils.escaparCeldaCsv`).
 
 ## Fases 7 y 8 · Validación en staging, apertura gradual y rollback
@@ -81,7 +81,7 @@ Marcar **LISTO PARA PRODUCCIÓN** únicamente cuando **todas** las filas estén 
 |---|---|---|---|
 | Validación fail-fast de secretos y perfil `prod` | Código + Test unitario | Verificado en rama `chore/prod-hardening-security` | Pendiente de despliegue |
 | Aislamiento de red Docker (`mysql` y `backend` sin puertos) | `docker-compose.prod.yml` | Verificado en rama `chore/prod-hardening-security` | Pendiente de despliegue |
-| Aislamiento horizontal entre usuarios (M1, M2, M3, M4, M9) | `AislamientoYSeguridadIntegrationIT` | Verificado en CI MySQL 8.4 | Pendiente de validación en staging |
+| Aislamiento horizontal entre usuarios (M1, M2, M3, M4, M9, M10, M11) y asociaciones cruzadas | `AislamientoCarteraSecurityTest` + `AislamientoYSeguridadIntegrationIT` | Unitarias ejecutadas en local; `*IT` pendiente de ejecución en CI tras revisión | Pendiente de validación en staging |
 | Pruebas negativas de SQL Injection y whitelists | `AislamientoYSeguridadIntegrationIT` | Verificado en CI MySQL 8.4 | Pendiente de validación en staging |
 | Dominio real, DNS A/AAAA y certificado TLS/HTTPS | Infraestructura | N/A (operativo) | **PENDIENTE EN SERVIDOR** |
 | Rotación real de `JWT_SECRET` y contraseñas MySQL | Infraestructura | N/A (nunca en Git) | **PENDIENTE EN SERVIDOR** |
