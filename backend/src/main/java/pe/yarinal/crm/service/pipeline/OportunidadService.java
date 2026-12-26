@@ -147,8 +147,12 @@ public class OportunidadService {
                 .filter(EtapaPipeline::isActivo)
                 .sorted(Comparator.comparing(EtapaPipeline::getOrden))
                 .toList();
+        Long propietarioRestringido = NormalizacionCrmUtils.obtenerPropietarioRestringidoActual();
         List<Oportunidad> oportunidades = oportunidadRepository
-                .findByPipelineIdAndArchivadoFalseOrderByFechaCreacionDesc(pipeline.getId());
+                .findByPipelineIdAndArchivadoFalseOrderByFechaCreacionDesc(pipeline.getId()).stream()
+                .filter(op -> propietarioRestringido == null
+                        || (op.getPropietario() != null && propietarioRestringido.equals(op.getPropietario().getId())))
+                .toList();
 
         Map<Long, List<Oportunidad>> porEtapa = new LinkedHashMap<>();
         for (EtapaPipeline e : etapas) {
@@ -216,8 +220,12 @@ public class OportunidadService {
                 .filter(e -> e.isActivo() && e.getTipo() == TipoEtapaPipeline.ABIERTA)
                 .sorted(Comparator.comparing(EtapaPipeline::getOrden))
                 .toList();
+        Long propietarioRestringido = NormalizacionCrmUtils.obtenerPropietarioRestringidoActual();
         List<Oportunidad> oportunidades = oportunidadRepository
-                .findByPipelineIdAndArchivadoFalseOrderByFechaCreacionDesc(pipeline.getId());
+                .findByPipelineIdAndArchivadoFalseOrderByFechaCreacionDesc(pipeline.getId()).stream()
+                .filter(op -> propietarioRestringido == null
+                        || (op.getPropietario() != null && propietarioRestringido.equals(op.getPropietario().getId())))
+                .toList();
 
         int totalAbiertas = 0;
         BigDecimal montoAbierto = BigDecimal.ZERO;
@@ -669,7 +677,12 @@ public class OportunidadService {
             op.setLeadOrigen(null);
         }
 
-        if (req.propietarioId() != null) {
+        Long restringido = NormalizacionCrmUtils.obtenerPropietarioRestringidoActual();
+        if (restringido != null) {
+            Usuario u = usuarioRepository.findById(restringido)
+                    .orElseThrow(() -> new RecursoNoEncontradoException("No existe el usuario propietario con id " + restringido + "."));
+            op.setPropietario(u);
+        } else if (req.propietarioId() != null) {
             Usuario u = usuarioRepository.findById(req.propietarioId())
                     .orElseThrow(() -> new RecursoNoEncontradoException("No existe el usuario propietario con id " + req.propietarioId() + "."));
             op.setPropietario(u);
@@ -758,8 +771,12 @@ public class OportunidadService {
     }
 
     private Oportunidad buscarEntidadDetalle(Long id) {
-        return oportunidadRepository.findDetalleById(id)
+        Oportunidad op = oportunidadRepository.findDetalleById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe la oportunidad con id " + id + "."));
+        NormalizacionCrmUtils.verificarAccesoPropietario(
+                op.getPropietario() != null ? op.getPropietario().getId() : null
+        );
+        return op;
     }
 
     private void registrarHistorialEtapa(
@@ -800,7 +817,10 @@ public class OportunidadService {
             if (f.estado() != null) {
                 preds.add(cb.equal(root.get("estado"), f.estado()));
             }
-            if (f.propietarioId() != null) {
+            Long propietarioRestringido = NormalizacionCrmUtils.obtenerPropietarioRestringidoActual();
+            if (propietarioRestringido != null) {
+                preds.add(cb.equal(root.get("propietario").get("id"), propietarioRestringido));
+            } else if (f.propietarioId() != null) {
                 preds.add(cb.equal(root.get("propietario").get("id"), f.propietarioId()));
             }
             if (f.equipoId() != null) {
@@ -866,11 +886,7 @@ public class OportunidadService {
     }
 
     private static String escaparCsv(String valor) {
-        if (valor == null) {
-            return "";
-        }
-        String limpio = valor.replace("\"", "\"\"");
-        return "\"" + limpio + "\"";
+        return NormalizacionCrmUtils.escaparCeldaCsv(valor);
     }
 
     private static final class AcumuladoPropietario {
