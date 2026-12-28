@@ -54,6 +54,8 @@ import pe.yarinal.crm.dto.pipeline.response.OportunidadResponse;
 import pe.yarinal.crm.dto.pipeline.response.TableroKanbanResponse;
 import pe.yarinal.crm.dto.postventa.PostventaDtos.TicketRequest;
 import pe.yarinal.crm.dto.postventa.PostventaDtos.TicketResponse;
+import pe.yarinal.crm.dto.reporte.ReporteDtos.DashboardCobranzaResponse;
+import pe.yarinal.crm.dto.reporte.ReporteDtos.DashboardComercialResponse;
 import pe.yarinal.crm.dto.tarea.request.CompletarTareaRequest;
 import pe.yarinal.crm.dto.tarea.request.FiltroTareaRequest;
 import pe.yarinal.crm.dto.tarea.request.TareaRequest;
@@ -280,6 +282,22 @@ class AislamientoYSeguridadIntegrationIT {
                 new ParameterizedTypeReference<List<TicketResponse>>() {}
         ).getBody();
         assertThat(tktsB).noneMatch(t -> t.id().equals(ticketA.id()));
+
+        // === PRUEBA SEC-08: REPORTES M12 FILTRADOS POR CARTERA PARA VENDEDOR ===
+        DashboardComercialResponse repComB = restTemplate.exchange(
+                "/api/v1/reportes/comercial", HttpMethod.GET, new HttpEntity<>(headersB),
+                DashboardComercialResponse.class
+        ).getBody();
+        assertThat(repComB.kpis().totalLeads()).isZero();
+        assertThat(repComB.kpis().ventasConfirmadasTotal()).isEqualByComparingTo("0.00");
+        assertThat(repComB.ventasPorVendedor()).noneMatch(v -> vendA.id().equals(v.vendedorId()));
+
+        DashboardCobranzaResponse repCobB = restTemplate.exchange(
+                "/api/v1/reportes/cobranza", HttpMethod.GET, new HttpEntity<>(headersB),
+                DashboardCobranzaResponse.class
+        ).getBody();
+        assertThat(repCobB.kpis().totalPorCobrar()).isEqualByComparingTo("0.00");
+        assertThat(repCobB.actividadPorVendedor()).extracting(a -> a.usuarioId()).containsExactly(vendB.id());
         assertThat(restTemplate.exchange("/api/v1/leads/" + leadA.id(), HttpMethod.GET, new HttpEntity<>(headersB), ProblemDetail.class).getStatusCode())
                 .isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(restTemplate.exchange("/api/v1/leads/" + leadA.id() + "/estado", HttpMethod.PATCH,

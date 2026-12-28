@@ -2,6 +2,7 @@ package pe.yarinal.crm.service.reporte;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -12,6 +13,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.yarinal.crm.dto.reporte.ReporteDtos.*;
+import pe.yarinal.crm.service.crm.NormalizacionCrmUtils;
 
 @Service
 public class ReporteService {
@@ -25,32 +27,41 @@ public class ReporteService {
     @Transactional(readOnly = true)
     public DashboardComercialResponse obtenerDashboardComercial(LocalDate desdeOpc, LocalDate hastaOpc) {
         RangoFechas rango = normalizarRango(desdeOpc, hastaOpc);
-        MapSqlParameterSource params = crearParametrosRango(rango);
+        Long propietarioRestringido = NormalizacionCrmUtils.obtenerPropietarioRestringidoActual();
+        MapSqlParameterSource params = crearParametrosRango(rango)
+                .addValue("propietarioId", propietarioRestringido, Types.BIGINT);
 
         String sqlKpis = """
                 WITH metricas AS (
                     SELECT
                         (SELECT COUNT(*) FROM lead_prospecto
                           WHERE archivado = 0 AND fusionado_en_id IS NULL
+                            AND (:propietarioId IS NULL OR propietario_id = :propietarioId)
                             AND fecha_creacion >= :desdeTs AND fecha_creacion < :hastaTs) AS total_leads,
                         (SELECT COUNT(*) FROM lead_prospecto
                           WHERE archivado = 0 AND fusionado_en_id IS NULL AND estado = 'CONVERTIDO'
+                            AND (:propietarioId IS NULL OR propietario_id = :propietarioId)
                             AND fecha_creacion >= :desdeTs AND fecha_creacion < :hastaTs) AS leads_convertidos,
                         (SELECT COUNT(*) FROM oportunidad
                           WHERE archivado = 0 AND estado = 'GANADA'
+                            AND (:propietarioId IS NULL OR propietario_id = :propietarioId)
                             AND fecha_creacion >= :desdeTs AND fecha_creacion < :hastaTs) AS oport_ganadas,
                         (SELECT COUNT(*) FROM oportunidad
                           WHERE archivado = 0 AND estado = 'PERDIDA'
+                            AND (:propietarioId IS NULL OR propietario_id = :propietarioId)
                             AND fecha_creacion >= :desdeTs AND fecha_creacion < :hastaTs) AS oport_perdidas,
                         (SELECT COALESCE(ROUND(AVG(TIMESTAMPDIFF(SECOND, fecha_creacion, COALESCE(fecha_cierre_real, fecha_actualizacion)) / 86400.0), 2), 0.00)
                            FROM oportunidad
                           WHERE archivado = 0 AND estado = 'GANADA'
+                            AND (:propietarioId IS NULL OR propietario_id = :propietarioId)
                             AND fecha_creacion >= :desdeTs AND fecha_creacion < :hastaTs) AS ciclo_venta_dias,
                         (SELECT COALESCE(SUM(total), 0.00) FROM pedido
                           WHERE estado NOT IN ('BORRADOR', 'CANCELADO')
+                            AND (:propietarioId IS NULL OR propietario_id = :propietarioId)
                             AND fecha_creacion >= :desdeTs AND fecha_creacion < :hastaTs) AS ventas_confirmadas,
                         (SELECT COALESCE(SUM(ROUND(monto * probabilidad / 100.0, 2)), 0.00) FROM oportunidad
-                          WHERE archivado = 0 AND estado = 'ABIERTA') AS forecast_ponderado
+                          WHERE archivado = 0 AND estado = 'ABIERTA'
+                            AND (:propietarioId IS NULL OR propietario_id = :propietarioId)) AS forecast_ponderado
                 )
                 SELECT total_leads,
                        leads_convertidos,
@@ -86,11 +97,12 @@ public class ReporteService {
                        COALESCE(SUM(ROUND(o.monto * o.probabilidad / 100.0, 2)), 0.00) AS forecast_ponderado
                 FROM etapa_pipeline ep
                 LEFT JOIN oportunidad o ON o.etapa_id = ep.id AND o.archivado = 0
+                  AND (:propietarioId IS NULL OR o.propietario_id = :propietarioId)
                 WHERE ep.activo = 1
                 GROUP BY ep.pipeline_id, ep.id, ep.nombre, ep.orden, ep.probabilidad
                 ORDER BY ep.pipeline_id ASC, ep.orden ASC
                 """;
-        List<EmbudoEtapaItem> embudo = jdbc.query(sqlEmbudo, Map.of(), (rs, i) -> new EmbudoEtapaItem(
+        List<EmbudoEtapaItem> embudo = jdbc.query(sqlEmbudo, params, (rs, i) -> new EmbudoEtapaItem(
                 rs.getLong("etapa_id"),
                 rs.getString("etapa_nombre"),
                 rs.getInt("orden_etapa"),
@@ -109,6 +121,7 @@ public class ReporteService {
                 JOIN oportunidad o ON o.motivo_cierre_id = mc.id
                 WHERE o.archivado = 0
                   AND o.estado = 'PERDIDA'
+                  AND (:propietarioId IS NULL OR o.propietario_id = :propietarioId)
                   AND o.fecha_creacion >= :desdeTs AND o.fecha_creacion < :hastaTs
                 GROUP BY mc.id, mc.codigo, mc.nombre
                 ORDER BY monto_perdido DESC, mc.id ASC
@@ -126,6 +139,7 @@ public class ReporteService {
                        COALESCE(SUM(p.total), 0.00) AS monto_total
                 FROM pedido p
                 WHERE p.estado NOT IN ('BORRADOR', 'CANCELADO')
+                  AND (:propietarioId IS NULL OR p.propietario_id = :propietarioId)
                   AND p.fecha_creacion >= :desdeTs AND p.fecha_creacion < :hastaTs
                 GROUP BY DATE_FORMAT(p.fecha_creacion, '%Y-%m')
                 ORDER BY periodo DESC
@@ -144,6 +158,7 @@ public class ReporteService {
                 FROM pedido p
                 LEFT JOIN usuario u ON u.id = p.propietario_id
                 WHERE p.estado NOT IN ('BORRADOR', 'CANCELADO')
+                  AND (:propietarioId IS NULL OR p.propietario_id = :propietarioId)
                   AND p.fecha_creacion >= :desdeTs AND p.fecha_creacion < :hastaTs
                 GROUP BY COALESCE(u.id, 0), COALESCE(u.nombre_completo, 'Sin asignar')
                 ORDER BY monto_total DESC
@@ -165,6 +180,7 @@ public class ReporteService {
                 JOIN pedido p ON p.id = pl.pedido_id
                 JOIN producto_variante pv ON pv.id = pl.variante_id
                 WHERE p.estado NOT IN ('BORRADOR', 'CANCELADO')
+                  AND (:propietarioId IS NULL OR p.propietario_id = :propietarioId)
                   AND p.fecha_creacion >= :desdeTs AND p.fecha_creacion < :hastaTs
                 GROUP BY pv.id, pv.sku, pv.nombre_variante
                 ORDER BY monto_total DESC, pv.id ASC
@@ -188,6 +204,7 @@ public class ReporteService {
                 JOIN producto pr ON pr.id = pv.producto_id
                 JOIN categoria c ON c.id = pr.categoria_id
                 WHERE p.estado NOT IN ('BORRADOR', 'CANCELADO')
+                  AND (:propietarioId IS NULL OR p.propietario_id = :propietarioId)
                   AND p.fecha_creacion >= :desdeTs AND p.fecha_creacion < :hastaTs
                 GROUP BY c.id, c.nombre
                 ORDER BY monto_total DESC, c.id ASC
@@ -218,6 +235,7 @@ public class ReporteService {
                     FROM pedido p
                     LEFT JOIN cotizacion cot ON cot.id = p.cotizacion_id
                     WHERE p.estado NOT IN ('BORRADOR', 'CANCELADO')
+                      AND (:propietarioId IS NULL OR p.propietario_id = :propietarioId)
                       AND p.fecha_creacion >= :desdeTs AND p.fecha_creacion < :hastaTs
                 ) sub
                 GROUP BY sub.fuente_origen
@@ -442,7 +460,10 @@ public class ReporteService {
     ) {
         RangoFechas rango = normalizarRango(desdeOpc, hastaOpc);
         LocalDate fechaCorte = fechaCorteOpc != null ? fechaCorteOpc : LocalDate.now(ZoneOffset.UTC);
-        MapSqlParameterSource params = crearParametrosRango(rango).addValue("fechaCorte", java.sql.Date.valueOf(fechaCorte));
+        Long propietarioRestringido = NormalizacionCrmUtils.obtenerPropietarioRestringidoActual();
+        MapSqlParameterSource params = crearParametrosRango(rango)
+                .addValue("fechaCorte", java.sql.Date.valueOf(fechaCorte))
+                .addValue("propietarioId", propietarioRestringido, Types.BIGINT);
 
         String sqlAging = """
                 SELECT COALESCE(SUM(f.saldo), 0.00) AS total_por_cobrar,
@@ -452,11 +473,16 @@ public class ReporteService {
                        COALESCE(SUM(CASE WHEN DATEDIFF(:fechaCorte, f.fecha_vencimiento) > 90 THEN f.saldo ELSE 0.00 END), 0.00) AS tramo_mas_90,
                        (SELECT COALESCE(SUM(p.monto_aplicado), 0.00)
                           FROM pago p
+                          JOIN factura fac ON fac.id = p.factura_id
+                          JOIN pedido ped2 ON ped2.id = fac.pedido_id
                          WHERE p.revertido = 0
+                           AND (:propietarioId IS NULL OR ped2.propietario_id = :propietarioId)
                            AND p.fecha_pago >= :desdeTs AND p.fecha_pago < :hastaTs) AS total_cobrado_periodo
                 FROM factura f
+                JOIN pedido ped ON ped.id = f.pedido_id
                 WHERE f.estado IN ('EMITIDA', 'PAGADA_PARCIAL', 'VENCIDA')
                   AND f.saldo > 0.00
+                  AND (:propietarioId IS NULL OR ped.propietario_id = :propietarioId)
                 """;
         KpisCobranzaResponse kpis = jdbc.queryForObject(sqlAging, params, (rs, rowNum) -> new KpisCobranzaResponse(
                 fechaCorte,
@@ -474,7 +500,10 @@ public class ReporteService {
                        COALESCE(SUM(pd.monto), 0.00) AS monto_recibido_total
                 FROM pago_detalle pd
                 JOIN pago p ON p.id = pd.pago_id
+                JOIN factura f ON f.id = p.factura_id
+                JOIN pedido ped ON ped.id = f.pedido_id
                 WHERE p.revertido = 0
+                  AND (:propietarioId IS NULL OR ped.propietario_id = :propietarioId)
                   AND p.fecha_pago >= :desdeTs AND p.fecha_pago < :hastaTs
                 GROUP BY pd.metodo
                 ORDER BY monto_recibido_total DESC, pd.metodo ASC
@@ -498,6 +527,7 @@ public class ReporteService {
                          WHERE t.responsable_id = u.id AND t.estado IN ('PENDIENTE', 'EN_PROGRESO') AND t.archivado = 0) AS tareas_pendientes
                 FROM usuario u
                 WHERE u.activo = 1
+                  AND (:propietarioId IS NULL OR u.id = :propietarioId)
                 ORDER BY actividades_registradas DESC, tareas_completadas DESC, u.id ASC
                 """;
         List<ActividadVendedorItem> actividad = jdbc.query(sqlActividad, params, (rs, i) -> new ActividadVendedorItem(
@@ -593,12 +623,7 @@ public class ReporteService {
     }
 
     private static String escaparCsv(String texto) {
-        if (texto == null) return "";
-        String limpio = texto.replace("\"", "\"\"");
-        if (limpio.contains(",") || limpio.contains("\"") || limpio.contains("\n")) {
-            return "\"" + limpio + "\"";
-        }
-        return limpio;
+        return NormalizacionCrmUtils.escaparCeldaCsv(texto);
     }
 
     private record RangoFechas(LocalDate desde, LocalDate hasta, Instant desdeTs, Instant hastaTs) {
