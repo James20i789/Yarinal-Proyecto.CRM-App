@@ -215,7 +215,7 @@ class AislamientoYSeguridadIntegrationIT {
 
         // Confirmar pedido de A, emitir factura (admin) y crear ticket de A (SEC-01 y SEC-03)
         assertThat(restTemplate.exchange(
-                "/api/v1/ventas/pedidos/" + pedA.id() + "/confirmar", HttpMethod.PATCH,
+                "/api/v1/ventas/pedidos/" + pedA.id() + "/confirmar", HttpMethod.POST,
                 new HttpEntity<>(headersA), PedidoResponse.class
         ).getStatusCode()).isEqualTo(HttpStatus.OK);
 
@@ -228,7 +228,7 @@ class AislamientoYSeguridadIntegrationIT {
         ).getBody();
 
         TicketResponse ticketA = restTemplate.exchange(
-                "/api/v1/postventa/tickets", HttpMethod.POST,
+                "/api/v1/tickets", HttpMethod.POST,
                 new HttpEntity<>(new TicketRequest(
                         "Ticket privado cartera A", "Incidente confidencial", "SOPORTE",
                         PrioridadTicket.ALTA, contactoA.id(), empresaA.id(), pedA.id(), null
@@ -241,7 +241,7 @@ class AislamientoYSeguridadIntegrationIT {
                 .isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(restTemplate.exchange("/api/v1/facturacion/facturas/" + facA.id() + "/pagos", HttpMethod.GET, new HttpEntity<>(headersB), ProblemDetail.class).getStatusCode())
                 .isEqualTo(HttpStatus.FORBIDDEN);
-        assertThat(restTemplate.exchange("/api/v1/postventa/tickets/" + ticketA.id(), HttpMethod.GET, new HttpEntity<>(headersB), ProblemDetail.class).getStatusCode())
+        assertThat(restTemplate.exchange("/api/v1/tickets/" + ticketA.id(), HttpMethod.GET, new HttpEntity<>(headersB), ProblemDetail.class).getStatusCode())
                 .isEqualTo(HttpStatus.FORBIDDEN);
 
         // === PRUEBAS DE ASOCIACION CRUZADA (SEC-02 y SEC-03): VENDEDOR B intentando vincular recursos de A ===
@@ -263,7 +263,7 @@ class AislamientoYSeguridadIntegrationIT {
                         LocalDate.now().plusDays(10), BigDecimal.ZERO, "Intento B",
                         List.of(new LineaVentaInput(varianteId, BigDecimal.ONE, null, BigDecimal.ZERO))
                 ), headersB), ProblemDetail.class).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        assertThat(restTemplate.exchange("/api/v1/postventa/tickets", HttpMethod.POST,
+        assertThat(restTemplate.exchange("/api/v1/tickets", HttpMethod.POST,
                 new HttpEntity<>(new TicketRequest(
                         "Ticket intruso B", "No permitido", "SOPORTE",
                         PrioridadTicket.MEDIA, contactoA.id(), null, null, null
@@ -276,7 +276,7 @@ class AislamientoYSeguridadIntegrationIT {
         assertThat(facsB).noneMatch(f -> f.id().equals(facA.id()));
 
         List<TicketResponse> tktsB = restTemplate.exchange(
-                "/api/v1/postventa/tickets", HttpMethod.GET, new HttpEntity<>(headersB),
+                "/api/v1/tickets", HttpMethod.GET, new HttpEntity<>(headersB),
                 new ParameterizedTypeReference<List<TicketResponse>>() {}
         ).getBody();
         assertThat(tktsB).noneMatch(t -> t.id().equals(ticketA.id()));
