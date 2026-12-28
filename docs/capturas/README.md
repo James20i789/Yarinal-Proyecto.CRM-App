@@ -1,6 +1,6 @@
-# Capturas y Demostración Visual · Yarinal CRM App (`v1.0.0`)
+# Capturas y Demostración Visual · Yarinal CRM App (`v1.1.0`)
 
-Capturas reales generadas sobre el bundle de producción de **Angular 22** con el conjunto de datos de demostración (`R__datos_demo.sql`, perfil `demo`):
+Capturas reales generadas sobre el bundle de producción de **Angular 22** (con enlaces legales, sin botón Swagger en producción y con el conjunto de datos de demostración `R__datos_demo.sql`):
 
 | Pantalla | Módulo | Captura |
 |---|---|---|
