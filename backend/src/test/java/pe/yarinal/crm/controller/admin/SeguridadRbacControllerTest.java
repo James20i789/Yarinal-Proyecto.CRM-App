@@ -60,6 +60,7 @@ import pe.yarinal.crm.service.admin.ParametroSistemaService;
 import pe.yarinal.crm.service.admin.RolPermisoService;
 import pe.yarinal.crm.service.admin.UsuarioService;
 import pe.yarinal.crm.service.auth.AuthService;
+import pe.yarinal.crm.service.auth.RateLimiterLoginService;
 import pe.yarinal.crm.service.common.AuditoriaService;
 
 @WebMvcTest(controllers = {
@@ -92,6 +93,9 @@ class SeguridadRbacControllerTest {
 
     @MockitoBean
     private AuthService authService;
+
+    @MockitoBean
+    private RateLimiterLoginService rateLimiterLoginService;
 
     @MockitoBean
     private UsuarioService usuarioService;

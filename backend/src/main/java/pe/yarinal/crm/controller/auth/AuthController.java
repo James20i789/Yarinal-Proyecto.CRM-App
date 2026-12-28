@@ -26,6 +26,7 @@ import pe.yarinal.crm.security.JwtProperties;
 import pe.yarinal.crm.security.SecurityUtils;
 import pe.yarinal.crm.security.UsuarioPrincipal;
 import pe.yarinal.crm.service.auth.AuthService;
+import pe.yarinal.crm.service.auth.RateLimiterLoginService;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -36,10 +37,16 @@ public class AuthController {
 
     private final AuthService authService;
     private final JwtProperties jwtProperties;
+    private final RateLimiterLoginService rateLimiterLoginService;
 
-    public AuthController(AuthService authService, JwtProperties jwtProperties) {
+    public AuthController(
+            AuthService authService,
+            JwtProperties jwtProperties,
+            RateLimiterLoginService rateLimiterLoginService
+    ) {
         this.authService = authService;
         this.jwtProperties = jwtProperties;
+        this.rateLimiterLoginService = rateLimiterLoginService;
     }
 
     @PostMapping("/login")
@@ -48,7 +55,9 @@ public class AuthController {
             @Valid @RequestBody LoginRequest request,
             HttpServletRequest servletRequest
     ) {
-        TokenResponse respuesta = authService.login(request, SecurityUtils.extraerIpHash(servletRequest));
+        String ipHash = SecurityUtils.extraerIpHash(servletRequest);
+        rateLimiterLoginService.verificarYRegistrar(ipHash);
+        TokenResponse respuesta = authService.login(request, ipHash);
         ResponseCookie cookie = construirCookieRefresh(
                 respuesta.refreshToken(),
                 Duration.ofDays(jwtProperties.refreshTtlDays())
