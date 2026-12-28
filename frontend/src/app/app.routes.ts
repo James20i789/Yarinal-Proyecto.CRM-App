@@ -18,6 +18,18 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'privacidad',
+    title: 'Política de Privacidad y Cookies · Yarinal CRM App',
+    loadComponent: () =>
+      import('./features/publico/privacidad.component').then((m) => m.PrivacidadComponent),
+  },
+  {
+    path: 'terminos',
+    title: 'Términos y Condiciones · Yarinal CRM App',
+    loadComponent: () =>
+      import('./features/publico/terminos.component').then((m) => m.TerminosComponent),
+  },
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () =>
@@ -121,6 +133,8 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'dashboard',
+    title: 'Página no encontrada (404) · Yarinal CRM App',
+    loadComponent: () =>
+      import('./features/publico/no-encontrado.component').then((m) => m.NoEncontradoComponent),
   },
 ];

@@ -9,14 +9,14 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { APP_BRANDING } from '../../../core/config/app-branding.config';
 import { extraerMensajeError, extraerProblemDetail } from '../../../core/models/api.models';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [ReactiveFormsModule, DatePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="login-escenario">
@@ -102,7 +102,12 @@ import { extraerMensajeError, extraerProblemDetail } from '../../../core/models/
         </form>
 
         <footer class="login-pie">
-          <span>Seguridad JWT HS256 + Refresh rotativo · Bloqueo automático tras 5 intentos fallidos.</span>
+          <span>Seguridad JWT HS256 + cookie técnica HttpOnly · Bloqueo automático tras 5 intentos fallidos.</span>
+          <nav class="login-enlaces-legales" aria-label="Información legal">
+            <a routerLink="/privacidad">Privacidad y Cookies</a>
+            <span aria-hidden="true">·</span>
+            <a routerLink="/terminos">Términos y Condiciones</a>
+          </nav>
         </footer>
       </section>
     </main>
@@ -204,6 +209,16 @@ import { extraerMensajeError, extraerProblemDetail } from '../../../core/models/
       font-size: var(--fs-xs);
       color: var(--color-texto-3);
       text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: var(--esp-2);
+    }
+
+    .login-enlaces-legales {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: var(--esp-2);
     }
   `,
 })

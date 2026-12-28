@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { APP_BRANDING } from '../../../core/config/app-branding.config';
 import { extraerMensajeError } from '../../../core/models/api.models';
 import { LeadPublicoRequest, LeadPublicoResponse } from '../../../core/models/lead.models';
@@ -18,7 +18,7 @@ import { LeadApiService } from '../../../core/services/lead-api.service';
 
 @Component({
   selector: 'app-formulario-publico-lead',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="publico-pagina">
@@ -90,6 +90,18 @@ import { LeadApiService } from '../../../core/services/lead-api.service';
               </p>
             }
 
+            <div class="campo-consentimiento">
+              <label class="check-consentimiento">
+                <input id="pub-privacidad" type="checkbox" formControlName="aceptaPrivacidad" />
+                <span>
+                  Autorizo el tratamiento de mis datos personales para atender esta consulta comercial conforme a la
+                  <a routerLink="/privacidad" target="_blank" rel="noopener">Política de Privacidad y Cookies (Ley N.º 29733)</a>
+                  y acepto los
+                  <a routerLink="/terminos" target="_blank" rel="noopener">Términos y Condiciones</a>. *
+                </span>
+              </label>
+            </div>
+
             <button type="submit" class="btn btn-primario" [disabled]="enviando() || formPublico.invalid">
               {{ enviando() ? 'Enviando solicitud...' : 'Enviar solicitud' }}
             </button>
@@ -160,6 +172,27 @@ import { LeadApiService } from '../../../core/services/lead-api.service';
       overflow: hidden;
     }
 
+    .campo-consentimiento {
+      padding: var(--esp-3);
+      border: 1px solid var(--color-borde);
+      border-radius: var(--radio-md);
+      background-color: var(--color-superficie-alt);
+      font-size: var(--fs-xs);
+      line-height: 1.5;
+      color: var(--color-texto-2);
+    }
+
+    .check-consentimiento {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--esp-2);
+      cursor: pointer;
+    }
+
+    .check-consentimiento input {
+      margin-block-start: 0.2rem;
+    }
+
     .bloque-embed {
       margin-block-start: var(--esp-2);
       padding-block-start: var(--esp-3);
@@ -215,6 +248,7 @@ export class FormularioPublicoLeadComponent implements OnInit {
     cargo: ['', [Validators.maxLength(120)]],
     notas: ['', [Validators.maxLength(2000)]],
     sitioWebOculto: [''],
+    aceptaPrivacidad: [false, [Validators.requiredTrue]],
   });
 
   ngOnInit(): void {
@@ -286,6 +320,7 @@ export class FormularioPublicoLeadComponent implements OnInit {
       cargo: '',
       notas: '',
       sitioWebOculto: '',
+      aceptaPrivacidad: false,
     });
   }
 }

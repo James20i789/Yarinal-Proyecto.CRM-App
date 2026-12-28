@@ -287,12 +287,18 @@ describe('Vistas Captacion de Leads M1 (Bandeja, Scoring, Importacion CSV y Form
     expect(comp.utmCampaign()).toBe('b2b_2026');
     expect(comp.equipoId()).toBe(2);
 
+    // Debe exigir consentimiento explicito de privacidad antes de enviar
     comp.formPublico.patchValue({
       nombres: 'Lucia',
       apellidos: 'Salazar',
       email: 'lucia.salazar@empresa.pe',
       telefono: '+51999111222',
     });
+    expect(comp.formPublico.invalid).toBe(true);
+    comp.enviarSolicitud();
+    httpMock.expectNone('/api/v1/public/leads');
+
+    comp.formPublico.patchValue({ aceptaPrivacidad: true });
     comp.enviarSolicitud();
 
     const reqOk = httpMock.expectOne('/api/v1/public/leads');
@@ -312,6 +318,7 @@ describe('Vistas Captacion de Leads M1 (Bandeja, Scoring, Importacion CSV y Form
       nombres: 'Lucia',
       apellidos: 'Salazar',
       email: 'lucia.salazar@empresa.pe',
+      aceptaPrivacidad: true,
     });
     comp.enviarSolicitud();
 
