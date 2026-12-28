@@ -58,7 +58,7 @@ export const authInterceptor: HttpInterceptorFn = (
         !esEndpointAutenticacionCredenciales(req.url) &&
         !req.context.get(REINTENTO_REFRESH)
       ) {
-        if (!authService.obtenerRefreshToken()) {
+        if (!authService.estaAutenticado()) {
           authService.logout(true, router.url);
           return throwError(() => error);
         }

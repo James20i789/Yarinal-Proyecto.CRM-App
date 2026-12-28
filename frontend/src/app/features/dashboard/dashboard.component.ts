@@ -83,11 +83,11 @@ type EstadoCargaSalud = 'cargando' | 'conectado' | 'sin_conexion';
           <dl class="lista-atributos">
             <div>
               <dt>Nombre comercial activo</dt>
-              <dd>{{ datos.nombreComercial }}</dd>
+              <dd>{{ datos.nombreComercial || branding.nombreComercial }}</dd>
             </div>
             <div>
               <dt>Perfil Spring Boot</dt>
-              <dd><code>{{ datos.perfilActivo }}</code></dd>
+              <dd><code>{{ datos.perfilActivo || 'estándar' }}</code></dd>
             </div>
             <div>
               <dt>Latencia consulta SQL (<code>SELECT 1</code>)</dt>
@@ -316,7 +316,9 @@ export class DashboardComponent implements OnInit {
   detalleApi(): string {
     const datos = this.salud();
     if (datos) {
-      return `Versión v${datos.version} · perfil ${datos.perfilActivo}`;
+      const version = datos.version || this.branding.version;
+      const perfil = datos.perfilActivo || 'estándar';
+      return `Versión v${version} · perfil ${perfil}`;
     }
     return 'Spring Boot 3.5 · Java 21 LTS';
   }

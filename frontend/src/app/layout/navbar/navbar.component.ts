@@ -34,14 +34,16 @@ import { BadgeEstadoComponent } from '../../shared/components/badge-estado/badge
       <div class="navbar-acciones">
         <app-badge-estado texto="Suite CRM + ERP · M1–M13" variante="exito" />
 
-        <a
-          class="enlace-swagger"
-          [href]="swaggerUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Swagger OpenAPI
-        </a>
+        @if (!esProduccion()) {
+          <a
+            class="enlace-swagger"
+            [href]="swaggerUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Swagger OpenAPI
+          </a>
+        }
 
         @if (authService.usuarioActual(); as usuario) {
           <div class="usuario-pill" aria-label="Usuario autenticado">
@@ -196,6 +198,7 @@ import { BadgeEstadoComponent } from '../../shared/components/badge-estado/badge
 export class NavbarComponent {
   readonly authService = inject(AuthService);
   readonly branding = inject(APP_BRANDING);
+  readonly esProduccion = input<boolean>(environment.production);
   readonly swaggerUrl = environment.swaggerUrl;
   readonly sidebarColapsado = input<boolean>(false);
   readonly alternarSidebar = output<void>();

@@ -84,7 +84,7 @@ describe('Seguridad Angular M13 (AuthService, AuthInterceptor, Guards y Menu RBA
     sessionStorage.clear();
   });
 
-  it('debe adjuntar Bearer JWT, rotar refresh ante 401 y reintentar la peticion original', () => {
+  it('debe adjuntar Bearer JWT, no guardar refreshToken en sessionStorage, rotar via cookie HttpOnly ante 401 y reintentar', () => {
     authService.login({ username: 'admin', password: 'YarinalDemo2026!' }).subscribe();
     httpMock
       .expectOne('/api/v1/auth/login')
@@ -92,6 +92,10 @@ describe('Seguridad Angular M13 (AuthService, AuthInterceptor, Guards y Menu RBA
 
     expect(authService.estaAutenticado()).toBe(true);
     expect(authService.tieneRol('ADMIN')).toBe(true);
+    // SEC-05: el refreshToken nunca debe persistirse en sessionStorage
+    const guardado = sessionStorage.getItem('yarinal_crm_sesion_v1') ?? '';
+    expect(guardado).not.toContain('refreshToken');
+    expect(guardado).not.toContain('ref-1');
 
     let respuestaFinal: unknown = null;
     http.get('/api/v1/admin/usuarios').subscribe((res) => {
@@ -106,7 +110,8 @@ describe('Seguridad Angular M13 (AuthService, AuthInterceptor, Guards y Menu RBA
     );
 
     const peticionRefresh = httpMock.expectOne('/api/v1/auth/refresh');
-    expect(peticionRefresh.request.body).toEqual({ refreshToken: 'ref-1' });
+    expect(peticionRefresh.request.withCredentials).toBe(true);
+    expect(peticionRefresh.request.body).toEqual({});
     peticionRefresh.flush(
       construirSesionMock('admin', 'ADMIN', ['ADMIN:LEER'], 'jwt-renovado', 'ref-2')
     );
@@ -116,7 +121,8 @@ describe('Seguridad Angular M13 (AuthService, AuthInterceptor, Guards y Menu RBA
     segundoIntento.flush({ content: [], page: 0, size: 10, totalElements: 0, totalPages: 0, first: true, last: true });
 
     expect(respuestaFinal).toBeTruthy();
-    expect(authService.obtenerRefreshToken()).toBe('ref-2');
+    expect(authService.obtenerAccessToken()).toBe('jwt-renovado');
+    expect(sessionStorage.getItem('yarinal_crm_sesion_v1') ?? '').not.toContain('ref-2');
   });
 
   it('debe capturar error 403 en endpoints protegidos y redirigir a /acceso-denegado', async () => {

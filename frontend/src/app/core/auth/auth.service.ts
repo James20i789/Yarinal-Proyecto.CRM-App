@@ -13,7 +13,6 @@ import {
 
 interface SesionPersistida {
   readonly accessToken: string;
-  readonly refreshToken: string;
   readonly expiresAt: string;
   readonly usuario: UsuarioActual;
 }
@@ -27,7 +26,6 @@ export class AuthService {
   private readonly baseUrl = `${environment.apiBaseUrl}/auth`;
 
   private readonly accessTokenSig = signal<string | null>(null);
-  private readonly refreshTokenSig = signal<string | null>(null);
   private readonly expiresAtSig = signal<string | null>(null);
   private readonly usuarioSig = signal<UsuarioActual | null>(null);
   private readonly accesoDenegadoSig = signal<MotivoAccesoDenegado | null>(null);
@@ -48,10 +46,6 @@ export class AuthService {
 
   obtenerAccessToken(): string | null {
     return this.accessTokenSig();
-  }
-
-  obtenerRefreshToken(): string | null {
-    return this.refreshTokenSig();
   }
 
   tokenPorExpirar(): boolean {
@@ -75,13 +69,16 @@ export class AuthService {
       );
   }
 
+  /**
+   * Rota la sesion apoyandose exclusivamente en la cookie HttpOnly SameSite=Strict
+   * emitida por el servidor (SEC-05: sin almacenar refreshToken en sessionStorage).
+   */
   refresh(): Observable<TokenResponse> {
     if (this.refreshEnVuelo$) {
       return this.refreshEnVuelo$;
     }
 
-    const tokenActual = this.refreshTokenSig();
-    const cuerpo: RefreshTokenRequest = tokenActual ? { refreshToken: tokenActual } : {};
+    const cuerpo: RefreshTokenRequest = {};
 
     this.refreshEnVuelo$ = this.http
       .post<TokenResponse>(`${this.baseUrl}/refresh`, cuerpo, { withCredentials: true })
@@ -113,7 +110,7 @@ export class AuthService {
     if (this.estaAutenticado() && !this.tokenPorExpirar()) {
       return of(true);
     }
-    if (this.refreshTokenSig()) {
+    if (this.estaAutenticado()) {
       return this.refresh().pipe(
         map(() => true),
         catchError(() => of(false))
@@ -123,11 +120,11 @@ export class AuthService {
   }
 
   logout(redirigirLogin = true, returnUrl?: string): void {
-    const refreshActual = this.refreshTokenSig();
+    const teniaSesion = this.estaAutenticado();
     this.limpiarSesionLocal();
 
-    if (refreshActual) {
-      const cuerpo: RefreshTokenRequest = { refreshToken: refreshActual };
+    if (teniaSesion) {
+      const cuerpo: RefreshTokenRequest = {};
       this.http
         .post<void>(`${this.baseUrl}/logout`, cuerpo, { withCredentials: true })
         .pipe(catchError(() => of(undefined)))
@@ -143,7 +140,6 @@ export class AuthService {
 
   limpiarSesionLocal(): void {
     this.accessTokenSig.set(null);
-    this.refreshTokenSig.set(null);
     this.expiresAtSig.set(null);
     this.usuarioSig.set(null);
     this.eliminarDeStorage();
@@ -200,7 +196,6 @@ export class AuthService {
 
   private aplicarSesion(respuesta: TokenResponse): void {
     this.accessTokenSig.set(respuesta.accessToken);
-    this.refreshTokenSig.set(respuesta.refreshToken);
     this.expiresAtSig.set(respuesta.expiresAt);
     this.usuarioSig.set(respuesta.usuario);
     this.guardarEnStorage();
@@ -219,13 +214,11 @@ export class AuthService {
       const datos = JSON.parse(crudo) as Partial<SesionPersistida>;
       if (
         typeof datos.accessToken === 'string' &&
-        typeof datos.refreshToken === 'string' &&
         typeof datos.expiresAt === 'string' &&
         datos.usuario &&
         typeof datos.usuario.username === 'string'
       ) {
         this.accessTokenSig.set(datos.accessToken);
-        this.refreshTokenSig.set(datos.refreshToken);
         this.expiresAtSig.set(datos.expiresAt);
         this.usuarioSig.set(datos.usuario);
       } else {
@@ -239,14 +232,13 @@ export class AuthService {
   private guardarEnStorage(): void {
     const storage = this.obtenerSessionStorage();
     const accessToken = this.accessTokenSig();
-    const refreshToken = this.refreshTokenSig();
     const expiresAt = this.expiresAtSig();
     const usuario = this.usuarioSig();
 
-    if (!storage || !accessToken || !refreshToken || !expiresAt || !usuario) {
+    if (!storage || !accessToken || !expiresAt || !usuario) {
       return;
     }
-    const payload: SesionPersistida = { accessToken, refreshToken, expiresAt, usuario };
+    const payload: SesionPersistida = { accessToken, expiresAt, usuario };
     storage.setItem(CLAVE_SESION_STORAGE, JSON.stringify(payload));
   }
 
